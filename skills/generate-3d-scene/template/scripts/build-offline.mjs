@@ -8,6 +8,9 @@ import { createRequire } from 'node:module';
 import { spawnSync } from 'node:child_process';
 import { build } from 'vite';
 import vue from '@vitejs/plugin-vue';
+import ts from 'typescript';
+import { parse, compileTemplate } from 'vue/compiler-sfc';
+import {mapRenderer} from './map-renderer.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
@@ -76,36 +79,66 @@ try {
   timed('typecheck');
   if (checked.error) throw checked.error;
   if (checked.status !== 0) throw new Error('类型检查未通过');
-  const scene = JSON.parse(readFileSync(resolve(publicDir, 'scene3d/scene-data.json'), 'utf8'));
-  const manifestFile = resolve(publicDir, 'scene3d/assets/asset-manifest.json');
+  const scene = JSON.parse(readFileSync(resolve(publicDir, 'data/scene.json'), 'utf8'));
+  const manifestResource = path => path.startsWith('/') ? path.slice(1) : path.replace(/^assets\//, '');
+  const manifestFile = resolve(publicDir, 'data/model-manifest.json');
   const allManifest = existsSync(manifestFile) ? JSON.parse(readFileSync(manifestFile, 'utf8')) : {};
   const manifest = Object.create(null);
   visit(scene, (obj) => {
     if (typeof obj.assetId === 'string') {
       const entry = allManifest[obj.assetId] ?? { model: `models/${obj.assetId}.glb`, format: 'glb' };
       manifest[obj.assetId] = entry;
-      collect(`scene3d/assets/${entry.model.replace(/^assets\//, '')}`);
-      Object.values(entry.textures ?? {}).forEach((url) => collect(`scene3d/assets/${url.replace(/^assets\//, '')}`));
+      collect(manifestResource(entry.model));
+      Object.values(entry.textures ?? {}).forEach((url) => collect(manifestResource(url)));
     }
     for (const [key, value] of Object.entries(obj)) {
-      if (typeof value === 'string' && (/^(?:map|lightMap|envMap|sheenColorMap|sheenRoughnessMap|iridescenceMap|iridescenceThicknessMap|anisotropyMap|normalMap|roughnessMap|metalnessMap|aoMap|emissiveMap|alphaMap|bumpMap|displacementMap|clearcoatMap|clearcoatNormalMap|clearcoatRoughnessMap|transmissionMap|thicknessMap|specularMap|specularColorMap|specularIntensityMap|url|texture)$/i.test(key) || /^\/?(?:scene3d\/)?assets\//.test(value))) collect(value);
+      if (typeof value === 'string' && (/^(?:map|lightMap|envMap|sheenColorMap|sheenRoughnessMap|iridescenceMap|iridescenceThicknessMap|anisotropyMap|normalMap|roughnessMap|metalnessMap|aoMap|emissiveMap|alphaMap|bumpMap|displacementMap|clearcoatMap|clearcoatNormalMap|clearcoatRoughnessMap|transmissionMap|thicknessMap|specularMap|specularColorMap|specularIntensityMap|url|texture)$/i.test(key) || /^\/?(?:(?:scene3d\/)?assets|images|models)\//.test(value))) collect(value);
     }
   });
-  // Constant resources used by business handlers/materials, not the complete asset library.
-  for (const file of walk(resolve(root, 'src'))) {
-    if (!/\.(?:ts|vue|css)$/.test(file)) continue;
-    const code = readFileSync(file, 'utf8');
-    for (const match of code.matchAll(/['"](\/?(?:scene3d\/)?assets\/[^'"\r\n]+\.(?:png|jpe?g|webp|avif|glb|gltf|bin))['"]/gi)) collect(match[1]);
+  // CSS URLs are collected from the compiled CSS below.
+  const resourcePath = /^(?:\.\/|\/)?(?:(?:scene3d\/)?assets|images|models)\/[^\r\n]+\.(?:png|jpe?g|webp|avif|glb|gltf|bin)(?:[?#].*)?$/i;
+  function collectLiterals(filename, code) {
+    const source = ts.createSourceFile(filename, code, ts.ScriptTarget.Latest, false);
+    function visitNode(node) {
+      if ((ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) && resourcePath.test(node.text)) {
+        collect(node.text);
+      }
+      ts.forEachChild(node, visitNode);
+    }
+    visitNode(source);
   }
-  const extraFile = resolve(publicDir, 'scene3d/offline-resources.json');
+  for (const file of walk(resolve(root, 'src'))) {
+    const extension = extname(file);
+    if (extension !== '.ts' && extension !== '.vue') continue;
+    const code = readFileSync(file, 'utf8');
+    if (extension === '.ts') {
+      collectLiterals(file, code);
+      continue;
+    }
+    const { descriptor } = parse(code, { filename: file });
+    for (const script of [descriptor.script, descriptor.scriptSetup]) {
+      if (script) collectLiterals(file + '.' + (script.lang ?? 'js'), script.content);
+    }
+    if (descriptor.template && !descriptor.template.lang) {
+      const template = compileTemplate({
+        source: descriptor.template.content,
+        filename: file,
+        id: hash(file),
+        transformAssetUrls: false,
+        compilerOptions: { expressionPlugins: ['typescript'] },
+      });
+      collectLiterals(file + '.ts', template.code);
+    }
+  }
+  const extraFile = resolve(publicDir, 'data/offline-resources.json');
   if (existsSync(extraFile)) {
     const extra = JSON.parse(readFileSync(extraFile, 'utf8'));
     if (!Array.isArray(extra) || extra.some((url) => typeof url !== 'string')) throw new Error('offline-resources.json 必须是资源路径字符串数组');
     extra.forEach((url) => collect(url));
   }
   if (needsDraco) {
-    collect('scene3d/assets/draco/draco_wasm_wrapper.js');
-    collect('scene3d/assets/draco/draco_decoder.wasm');
+    collect('decoders/draco/draco_wasm_wrapper.js');
+    collect('decoders/draco/draco_decoder.wasm');
   }
   const data = { version: 1, scene, manifest, resources };
   data.sourceId = hash(JSON.stringify(data) + walk(resolve(root, 'src')).sort().map((file) => `${relative(root, file)}:${hash(readFileSync(file))}`).join('\n'));
@@ -115,9 +148,10 @@ try {
   await build({
     cacheDir: resolve(root, '.cache/vite'),
     root, configFile: false, publicDir: false,
-    plugins: [vue()], resolve: { alias: { '@': resolve(root, 'src') } },
+    plugins: [vue()], resolve: { alias: [{find:'@',replacement:resolve(root,'src')},...await mapRenderer(root)] },
     define: { 'process.env.NODE_ENV': JSON.stringify('production') },
     build: {
+      commonjsOptions:{include:[/node_modules/,/maplibre-heat-.*\.cjs$/]},
       outDir: stage, emptyOutDir: true, assetsInlineLimit: Number.MAX_SAFE_INTEGER,
       lib: { entry: resolve(root, 'src/offline-entry.ts'), name: 'Scene3d', formats: ['iife'], fileName: () => 'scene.js' },
       rollupOptions: { output: { inlineDynamicImports: true } },
@@ -137,8 +171,17 @@ try {
   data.sourceId = hash(data.sourceId + JSON.stringify(resources));
   writeFileSync(resolve(stage, 'scene-data.js'), `window.__scene3dOffline=${JSON.stringify(data).replace(/</g, '\\u003c')};\n`);
   const sceneDataHash = hash(readFileSync(resolve(stage, 'scene-data.js'))).slice(0, 12);
-  const styles = walk(stage).filter((file) => extname(file) === '.css').map((file) => `<link rel="stylesheet" href="./${relative(stage, file).replaceAll('\\', '/')}?v=${sceneDataHash}">`).join('\n');
+  const stylePaths = walk(stage).filter((file) => extname(file) === '.css')
+    .map((file) => relative(stage, file).replaceAll('\\', '/'));
+  const styles = stylePaths.map((file) => `<link rel="stylesheet" href="./${file}?v=${sceneDataHash}">`).join('\n');
+  const artifact = {
+    version: 1,
+    skill: 'generate-3d-scene',
+    source: 'source/public/data/scene.json',
+    history: ['.scene3d-preview-baseline.json', 'scene-data.js', 'scene.js', ...stylePaths],
+  };
   const html = readFileSync(resolve(root, 'index.html'), 'utf8')
+    .replace('</head>', (tag) => '<script type="application/json" id="octo-design-artifact">' + JSON.stringify(artifact).replace(/</g, '\\u003c') + '</script>\n' + tag)
     .replace('</head>', `${styles}\n</head>`)
     .replace(/<script\s+type="module"\s+src="\/src\/entry\.ts"><\/script>/, `<script src="./scene-data.js?v=${sceneDataHash}"></script><script src="./scene.js?v=${sceneDataHash}"></script>`);
   if (html.includes('type="module"') || !html.includes('./scene-data.js')) throw new Error('index.html 入口形态不支持离线打包');

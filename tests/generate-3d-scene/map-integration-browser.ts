@@ -1,9 +1,9 @@
-import { MapRuntime } from '@a3d/a3d-components/map';
+import { MapScene } from '@a3d/a3d-components/map';
 import { createScreenLabel } from '@a3d/a3d-components/labels';
 import * as THREE from 'three';
-import {Bridge} from './src/edit/Bridge';
-import {createScene3D} from './src/scene3d/create-scene';
-import {localToMercator} from './src/scene3d/map/create-map-scene';
+import {Bridge} from './src/editor/Bridge';
+import {createScene3D} from './src/3d/create-scene';
+import {localToMercator} from './src/3d/map/create-map-scene';
 const output=document.querySelector('#result')!;
 const host=document.querySelector('#host') as HTMLElement;
 const lines:string[]=[];
@@ -18,7 +18,7 @@ try {
  await handle.whenReady({timeoutMs:20000});await frame(handle);
  assert(handle.getDiagnostics().firstFrame,'真实 WebGL 首帧');
  assert(handle.internals.rendererEngine.renderer.getContext().getError()===0,'共享上下文无 GL 错误');
- assert(handle.getDiagnostics().failedAssets.length===0,'GLB 实际加载');
+ assert(handle.getDiagnostics().failedAssets.length===0,'场景资产加载无失败（具体资产由fixture决定）');
  const label=createScreenLabel({text:'测试标签'});label.position.set(0,35,0);handle.internals.scene.add(label);
  for (const zoom of [15,17]) {
    handle.update({map:{...handle.serialize().map,zoom}});await frame(handle);
@@ -86,10 +86,10 @@ try {
  assert(handle.internals.rendererEngine.renderer.getContext().getError()===0,'重建后无 GL 错误');
  handle.dispose();handle=null;
  let rejected=false;
- try { await MapRuntime.create({host,style:'data:application/json,%7B',origin:[121,31],loadTimeoutMs:3000}); }
+ try { await MapScene.create({host,style:'data:application/json,%7B',origin:[121,31],loadTimeoutMs:3000}); }
  catch { rejected=true; }
  assert(rejected&&host.children.length===0,'地图初始化失败释放容器与画布');
- const runtime=await MapRuntime.create({host,style:'data:application/json,'+encodeURIComponent(JSON.stringify({version:8,sources:{},layers:[]})),origin:[121,31]});
+ const runtime=await MapScene.create({host,style:'data:application/json,'+encodeURIComponent(JSON.stringify({version:8,sources:{},layers:[]})),origin:[121,31]});
  runtime.requestFrame();runtime.dispose();runtime.dispose();runtime.requestFrame();
  assert(host.children.length===0,'独立地图重复释放及销毁后重绘安全');
  lines.push('ALL PASS');output.textContent=lines.join('\n');

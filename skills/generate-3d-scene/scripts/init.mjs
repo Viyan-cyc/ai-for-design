@@ -1,3 +1,4 @@
+import { enableSceneComponents } from './lib/scene-component-deps.mjs';
 import { reserveProject } from './project-directory.mjs';
 /**
  * init.mjs — 工程脚手架（母版复制 → 场景选择 → 资产库注入 → 占位替换 → 首次构建校验）
@@ -29,10 +30,10 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { inject } from './lib/designer-assets.mjs';
 import { checkProject } from './build.mjs';
-import { checkEnvironment } from './lib/environment.mjs';
+import { checkRuntime } from './lib/environment.mjs';
 import { prepareProjectEnvironment } from './lib/project-environment.mjs';
+import { validateSceneData } from './lib/scene-schema.mjs';
 import { buildAssetCatalog, resolveAsset, referencedAssetIds } from './lib/asset-catalog.mjs';
-import { validateSceneData, factoryRegistryFromProfile } from './lib/scene-schema.mjs';
 
 const SKILL_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const TEMPLATE_DIR = join(SKILL_ROOT, 'template');
@@ -40,17 +41,18 @@ const ASSETS_DIR = join(SKILL_ROOT, 'assets');
 const VENDOR_DIR = join(SKILL_ROOT, 'vendor');
 
 const EXCLUDE = new Set(['node_modules', '.cache', 'dist', 'offline', '.git', '.smoke-r', '.smoke-vendor', '.tmp-a3d-verify']);
+const publicAssetPath = rel => '/' + rel.replace(/^assets\/textures\//, 'images/').replace(/^assets\//, '');
 const copyFilter = (src) => !EXCLUDE.has(basename(src)) && !basename(src).startsWith('.offline-')
   && !/^smoke.*\.png$/.test(basename(src)); // 冒烟上传产物不进生成工程
 
 /**
- * 清理母版残留的 demo 模型：最终场景未引用的 public/scene3d/assets/models/<id>.glb|gltf 删除。
+ * 清理母版残留的 demo 模型：最终场景未引用的 public/models/<id>.glb|gltf 删除。
  * 母版自带 demo 资产是为母版自身冒烟；生成工程按最终场景保留闭包（F09：空工程不带 Demo）。
  * draco/（解码器）与 textures 顶层贴图（materials 状态视觉常驻）不属模型闭包，保留。
  */
 const pruneUnreferencedModels = (out, data) => {
   const referenced = new Set(referencedAssetIds(data));
-  const modelsDir = join(out, 'public', 'scene3d', 'assets', 'models');
+  const modelsDir = join(out, 'public', 'models');
   if (!existsSync(modelsDir)) {
     return { removed: [], kept: [] };
   }
@@ -107,10 +109,10 @@ export const initProject = (target, opts = {}) => {
   const out = resolve(target);
   const errors = [];
   const warnings = [];
-  const deps = opts.deps ?? 'external';
+  const deps = opts.deps ?? 'skip';
   if (!['external', 'skip'].includes(deps)) return { ok: false, out, errors: [`Unknown deps mode: ${deps}`], warnings };
   let env;
-  try { env = checkEnvironment(); }
+  try { env = checkRuntime(); }
   catch (e) { return { ok: false, out, errors: [`${e.code}: ${e.message}`, `HINT: ${e.hint}`], warnings }; }
 
 
@@ -124,12 +126,12 @@ export const initProject = (target, opts = {}) => {
   mkdirSync(out, { recursive: true });
 
   /* ① 复制母版 */
-  cpSync(TEMPLATE_DIR, out, { recursive: true, filter: copyFilter });
+  cpSync(TEMPLATE_DIR, out, { recursive: true, filter: src => src !== join(TEMPLATE_DIR, 'scenes') && copyFilter(src) });
 
   if (!opts.scene && (opts.profile ?? 'empty') === 'empty') {
-    cpSync(join(SKILL_ROOT, 'scripts/scaffolds/empty-profile.ts'), join(out, 'src/scene3d/scene-profile.ts'));
+    cpSync(join(SKILL_ROOT, 'scripts/scaffolds/empty-profile.ts'), join(out, 'src/3d/scene-profile.ts'));
     writeFileSync(join(out, 'src/business/cards/index.ts'), "import type { Component } from 'vue';\nexport const cards: Record<string, Component> = {};\n");
-    const materialsPath = join(out, 'src/scene3d/scene/appearance.ts');
+    const materialsPath = join(out, 'src/3d/materials/appearance.ts');
     const materials = readFileSync(materialsPath, 'utf8');
     const begin = materials.indexOf('export const stateMaterials:');
     const end = materials.indexOf('\n};', begin);
@@ -137,8 +139,8 @@ export const initProject = (target, opts = {}) => {
     writeFileSync(materialsPath, materials.slice(0, begin) + 'export const stateMaterials: Record<string, Record<string, StateVisual>> = {};'
       + materials.slice(end + 3), 'utf8');
     // Only remove known files in this freshly copied template, never user source.
-    const demoFiles = ['example', 'tree', 'car', 'worker', 'rack', 'index'].map(name => `src/scene3d/scene/handlers/${name}.ts`);
-    for (const rel of [...demoFiles, 'src/business/cards/ExampleCard.vue', 'public/scene3d/assets/textures/example.jpg']) {
+    const demoFiles = ['example', 'tree', 'car', 'worker', 'rack', 'index'].map(name => `src/3d/components/objects/${name}.ts`);
+    for (const rel of [...demoFiles, 'src/business/cards/ExampleCard.vue', 'public/images/example.jpg']) {
       rmSync(join(out, rel), { force: true });
     }
   }
@@ -158,7 +160,7 @@ export const initProject = (target, opts = {}) => {
   }
 
   let data = {};
-  const dataPath = join(out, 'public', 'scene3d', 'scene-data.json');
+  const dataPath = join(out, 'public', 'data', 'scene.json');
   if (sceneSource) {
     try {
       data = JSON.parse(readFileSync(sceneSource, 'utf8'));
@@ -169,7 +171,7 @@ export const initProject = (target, opts = {}) => {
   } else {
     // empty profile：母版自带 scenes/empty.json 装配（模板已含，public 里已是空场景则保持）
     try {
-      data = JSON.parse(readFileSync(join(out, 'scenes', 'empty.json'), 'utf8'));
+      data = JSON.parse(readFileSync(join(TEMPLATE_DIR, 'scenes', 'empty.json'), 'utf8'));
     } catch (err) {
       return { ok: false, out, errors: [`母版 scenes/empty.json 解析失败：${err.message}`], warnings };
     }
@@ -184,12 +186,9 @@ export const initProject = (target, opts = {}) => {
   if (!['preview', 'standard', 'off'].includes(validateLevel)) {
     return { ok: false, out, errors: [`--validate 取值非法：${validateLevel}（preview|standard|off）`], warnings };
   }
-  let schema = null;
+  // General JSON structure is dependency-free; factory AST checks run at build.
   if (validateLevel !== 'off') {
-    // 工厂注册表从模板业务 profile 提取（P2-R3 单一来源，不维护镜像）
-    const profileSrc = readFileSync(join(TEMPLATE_DIR, 'src', 'scene3d', 'scene-profile.ts'), 'utf8');
-    schema = validateSceneData(data, factoryRegistryFromProfile(profileSrc));
-    for (const e of schema.errors) {
+    for (const e of validateSceneData(data).errors) {
       errors.push(`场景 schema 违规 [${e.code}] ${e.path}: ${e.message}`);
     }
   }
@@ -235,18 +234,18 @@ export const initProject = (target, opts = {}) => {
         missingAssets.push(`${id}（解析文件越出资产目录：${rel}）`);
         continue;
       }
-      const dest = join(out, 'public', 'scene3d', rel);
+      const dest = join(out, 'public', publicAssetPath(rel).slice(1));
       mkdirSync(dirname(dest), { recursive: true });
       cpSync(join(assetsRoot, rel), dest);
     }
-    // 映射条目：model 相对 public/scene3d/assets/（剥 assets/ 前缀）；glTF 目录资产指到 .gltf 文件
+    // 映射条目：前导斜杠表示相对 public 根目录；glTF 目录资产指到 .gltf 文件
     manifestOut[id] = {
-      model: resolved.entry.modelPath.replace(/^assets\//, ''),
+      model: publicAssetPath(resolved.entry.modelPath),
       format: resolved.format,
       ...(resolved.textures
         ? {
           textures: Object.fromEntries(
-            Object.entries(resolved.textures).map(([k, rel]) => [k, rel.replace(/^assets\//, '')]),
+            Object.entries(resolved.textures).map(([k, rel]) => [k, publicAssetPath(rel)]),
           ),
         }
         : {}),
@@ -263,7 +262,7 @@ export const initProject = (target, opts = {}) => {
 
   // 母版残留且被最终场景引用的资产也进映射（prune 保留的文件需要可解析）
   const referencedIds = new Set(referencedAssetIds(data));
-  const modelsDir = join(out, 'public', 'scene3d', 'assets', 'models');
+  const modelsDir = join(out, 'public', 'models');
   if (existsSync(modelsDir)) {
     for (const ent of readdirSync(modelsDir, { withFileTypes: true })) {
       const id = ent.isDirectory() ? ent.name : ent.name.replace(/\.(glb|gltf)$/i, '');
@@ -274,19 +273,19 @@ export const initProject = (target, opts = {}) => {
         // glTF 目录：找 .gltf 主文件
         const main = readdirSync(join(modelsDir, ent.name)).find((f) => /\.gltf$/i.test(f));
         if (main) {
-          manifestOut[id] = { model: `models/${ent.name}/${main}`, format: 'gltf' };
+          manifestOut[id] = { model: `/models/${ent.name}/${main}`, format: 'gltf' };
         }
       } else {
         manifestOut[id] = {
-          model: `models/${ent.name}`,
+          model: `/models/${ent.name}`,
           format: /\.gltf$/i.test(ent.name) ? 'gltf' : 'glb',
         };
       }
     }
   }
   // 落资产映射（P2-R1：build 与运行时 loader 的同一真相源；旧工程无此文件走 legacy）
-  mkdirSync(join(out, 'public', 'scene3d', 'assets'), { recursive: true });
-  writeFileSync(join(out, 'public', 'scene3d', 'assets', 'asset-manifest.json'), `${JSON.stringify(manifestOut, null, 2)}\n`);
+  mkdirSync(join(out, 'public', 'data'), { recursive: true });
+  writeFileSync(join(out, 'public', 'data', 'model-manifest.json'), `${JSON.stringify(manifestOut, null, 2)}\n`);
 
   if (opts.assetPackage) {
     try { if(selector === 'all' || wanted.length) inject(opts.assetPackage, out, selector === 'all' ? undefined : wanted); }
@@ -315,31 +314,31 @@ export const initProject = (target, opts = {}) => {
       errors.push(`vendor/ 有多个 tgz，须 --components-version 显式选择：${available.join(', ')}`);
     }
     if (tgz) {
-      const vendorOut = join(out, 'vendor');
-      mkdirSync(vendorOut, { recursive: true });
-      cpSync(join(VENDOR_DIR, tgz), join(vendorOut, tgz));
-      pkg.dependencies = { ...pkg.dependencies, '@a3d/a3d-components': `file:./vendor/${tgz}` };
+      enableSceneComponents(out, join(VENDOR_DIR, tgz), pkg);
       components.included = true;
       components.tgz = tgz;
     }
   }
   writeFileSync(pkgPath, `${JSON.stringify(pkg, null, 2)}\n`);
 
-  /* ⑥ 首次构建校验（结构门禁） */
-  const check = checkProject(out);
+  /* ⑥ 完整门禁需要项目依赖；初始化不预装基础编译器。 */
+  let check = { ok: true, errors: [], warnings: ['完整校验待依赖准备后在 build-offline 中执行。'], report: { status: 'deferred' } };
 
   /* ⑥b 工程外依赖准备与可选离线构建 */
   timings.scaffold = Math.round(performance.now() - started) - timings.environment;
   const depsStarted = performance.now();
   let buildRun = null;
   if (deps !== 'skip') {
+    let projectEnv;
     try {
-      prepareProjectEnvironment(out, env);
+      projectEnv = prepareProjectEnvironment(out, env);
+      check = checkProject(out, { modules: projectEnv.modules });
       if (opts.deferBuild === false) {
         const r = spawnSync(env.node, [join(SKILL_ROOT, 'scripts/build-offline.mjs'), out], { stdio: 'inherit' });
         buildRun = { ok: r.status === 0, status: r.status };
       }
     } catch (e) { errors.push(e.message); }
+    finally { projectEnv?.dispose?.(); }
   }
 
   timings.dependenciesAndOptionalBuild = Math.round(performance.now() - depsStarted);
@@ -375,8 +374,8 @@ const USAGE = `用法: node init.mjs [target-dir] [选项]（省略目录时使�
   --assets id1,id2         注入指定资产
   --with-components        注入 3d-components（vendor tgz + file: 依赖）
   --components-version <v> 多 tgz 时显式选择版本（含 v 的文件名须唯一匹配）
-  --deps external          在工程外准备依赖（默认）
-  --deps skip              只做结构门禁
+  --deps external          立即在工程外准备依赖
+  --deps skip              仅初始化文件；完整校验在构建时执行（默认）
   --defer-build            场景完成后统一离线构建（默认）
   --validate preview       场景 schema 校验档位（默认 preview；standard 同级严格；off 跳过）
   --json / --quiet`;
