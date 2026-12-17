@@ -20,6 +20,7 @@ metadata:
 
 - 只检查上传包：按 [designer-assets.md](references/designer-assets.md) 接收、交付模型清单页、等待回传并导入；成功后回复准备好并停止，不初始化场景、检索或自动入库。
 - 上传包附带场景需求：完成资产确认后继续已提出的需求，不重复询问。
+- **DXF / CAD 户型图输入**：用户给的是 DXF/DWG 图纸（不是 GLB 模型包），按 [cad-dxf-input.md](references/cad-dxf-input.md) 路由——调用同级 `cad-to-3d` skill 的脚本提取建筑数据（`building.json`），再用 `@a3d/a3d-components/core` 的 Wall 组件建墙体场景。DWG 先转 DXF。此路径不经过 designer-assets 的模型包流程。
 - 新建场景：走下方默认生成路径与选材规则。已确认且内容未变的资产复用检查结果。
 - 修改已有场景或回传编辑结果：先读 [scene-workflow.md](references/scene-workflow.md)，定位现有工作工程，按变化范围操作。
 - 只有用途确实无法判断时才简短澄清，不用一串参数问题阻塞资产接收。
@@ -104,6 +105,7 @@ metadata:
 
 | 需求 | 入口 |
 |---|---|
+| **DXF/CAD 户型图转 3D 场景** | references/cad-dxf-input.md |
 | 上传模型包、内网模型和入库 ZIP | references/designer-assets.md |
 | 场景风格、构图与领域布局 | references/scene-design-examples/README.md → 共享规范＋命中领域 |
 | 普通生成、接口和样例 | references/generation-contract.md |

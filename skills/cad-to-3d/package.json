@@ -1,0 +1,26 @@
+{
+  "name": "cad-to-3d",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "dxf-parser": "^1.1.2",
+    "pdfjs-dist": "^6.5.438",
+    "svg-path-parser": "^1.1.0",
+    "three": "^0.187.0",
+    "three-bvh-csg": "^0.0.19"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

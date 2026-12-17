@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CAD → 3D 白模</title>
+  <link rel="stylesheet" href="css/model.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three-bundle.js",
+      "three-bvh-csg": "./vendor/three-bundle.js",
+      "./wall.js": "./js/wall.js",
+      "./filletUtils.js": "./js/filletUtils.js"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <canvas id="canvas"></canvas>
+    <div id="ui">
+      <div id="title">
+        <div class="kicker"></div>
+        <h1></h1>
+        <div class="subtitle"></div>
+      </div>
+      <div id="controls">
+        <button id="btn-night" title="日/夜切换 (Space)">☀ / ☾</button>
+        <button id="btn-explode" title="多层爆炸展开 (E)">⊕</button>
+        <button id="btn-top" title="顶视 (T)">▽</button>
+        <button id="btn-reset" title="重置视角 (R)">⟲</button>
+      </div>
+      <div id="floors"></div>
+      <div id="info">拖动旋转 · 滚轮缩放 · 右键平移</div>
+    </div>
+    <div id="loading">加载中…</div>
+  </div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

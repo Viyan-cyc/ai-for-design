@@ -1,0 +1,10 @@
+# Python 提取层依赖（用 uv 管理：uv pip install -r requirements.txt）
+# DXF 提取（也支持 DWG recover 模式）
+ezdxf>=0.19
+
+# PDF 矢量提取
+pymupdf>=1.23
+
+# 位图户型图识别（颜色 + 形态学 + Hough）
+opencv-python>=4.8
+numpy>=1.24

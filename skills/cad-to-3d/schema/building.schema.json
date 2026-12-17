@@ -1,0 +1,171 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BuildingModel",
+  "description": "CAD→3D building data contract. floors[F].walls directly feeds the Three.js Wall component (WallData).",
+  "type": "object",
+  "required": ["meta", "levels", "floors"],
+  "properties": {
+    "meta": {
+      "type": "object",
+      "required": ["typology"],
+      "properties": {
+        "project": { "type": "string" },
+        "kicker": { "type": "string" },
+        "subtitle": { "type": "string" },
+        "typology": {
+          "type": "string",
+          "enum": ["flat", "duplex", "villa"],
+          "description": "flat=slab/high-rise apartment; duplex=multi-storey apartment; villa=detached with site."
+        },
+        "source": { "type": "string", "description": "Original DXF filename." }
+      }
+    },
+    "levels": {
+      "type": "object",
+      "description": "Elevation table in metres: { floor, slab0, ceil }. floor=室内地面标高, slab0=结构板底, ceil=天花板.",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["floor", "ceil"],
+        "properties": {
+          "floor": { "type": "number" },
+          "slab0": { "type": "number" },
+          "ceil": { "type": "number" }
+        }
+      }
+    },
+    "floors": {
+      "type": "object",
+      "description": "Per-storey geometry keyed by floor code (1F, B1, 2F...).",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "walls": {
+            "type": "array",
+            "description": "Wall data, each = centerline path + width + height + holes. Feeds Wall component directly.",
+            "items": {
+              "type": "object",
+              "required": ["path", "width", "height"],
+              "properties": {
+                "path": {
+                  "type": "array",
+                  "description": "Wall centerline in XZ plane [x,y,z] (y ignored, grows from y=0).",
+                  "items": {
+                    "type": "array",
+                    "items": { "type": "number" },
+                    "minItems": 3,
+                    "maxItems": 3
+                  },
+                  "minItems": 2
+                },
+                "width": { "type": "number", "description": "Wall thickness (m).", "minimum": 0.02 },
+                "height": { "type": "number", "description": "Wall height (m).", "minimum": 0.5 },
+                "radius": {
+                  "description": "Corner fillet radius: number (all corners) or array (per-vertex).",
+                  "oneOf": [
+                    { "type": "number" },
+                    { "type": "array", "items": { "type": ["number", "null"] } }
+                  ]
+                },
+                "radiusSegments": { "type": "integer", "default": 8 },
+                "close": { "type": "boolean", "default": false, "description": "Closed loop wall." },
+                "uvMode": { "type": "string", "enum": ["repeat", "stretch"], "default": "repeat" },
+                "hole": {
+                  "type": "array",
+                  "description": "Wall openings (windows/doors), CSG-subtracted through wall thickness.",
+                  "items": {
+                    "type": "object",
+                    "required": ["segment", "path"],
+                    "properties": {
+                      "segment": { "type": "integer", "description": "Wall segment index (path[i]→path[i+1])." },
+                      "path": {
+                        "type": "array",
+                        "description": "Opening outline in segment-local 2D [x,y]: x=distance along segment, y=height.",
+                        "items": {
+                          "type": "array",
+                          "items": { "type": "number" },
+                          "minItems": 2,
+                          "maxItems": 2
+                        },
+                        "minItems": 3
+                      },
+                      "radius": { "type": "number", "default": 0 },
+                      "radiusSegments": { "type": "integer", "default": 8 }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "slab": {
+            "type": "array",
+            "description": "Closed 2D polygon loops [[x,z],...] for structural floor slabs.",
+            "items": { "type": "array", "items": { "type": "array", "items": { "type": "number" } } }
+          },
+          "glass": {
+            "type": "array",
+            "description": "Glass segments [x0,z0,x1,z1,...] for full-height glazing."
+          },
+          "windows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "a": { "type": "array", "items": { "type": "number" } },
+                "b": { "type": "array", "items": { "type": "number" } },
+                "sill": { "type": "number" },
+                "top": { "type": "number" }
+              }
+            }
+          },
+          "doors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "a": { "type": "array", "items": { "type": "number" } },
+                "b": { "type": "array", "items": { "type": "number" } },
+                "h": { "type": "number" },
+                "open": { "type": "number", "description": "+1 or -1, from doors_from_cad.mjs, do NOT change." }
+              }
+            }
+          },
+          "stairs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": { "type": "string", "enum": ["treads", "u"] },
+                "treads": { "type": "array" },
+                "n": { "type": "integer" },
+                "rails": { "type": "array" }
+              }
+            }
+          },
+          "furniture": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": { "type": "string" },
+                "pos": { "type": "array", "items": { "type": "number" } },
+                "rot": { "type": "number" },
+                "w": { "type": "number" },
+                "d": { "type": "number" },
+                "h": { "type": "number" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "site": {
+      "type": "object",
+      "description": "Outdoor site (villa only). Every element must trace back to CAD ink.",
+      "properties": {
+        "boundary": { "type": "array" },
+        "groundHoles": { "type": "array" },
+        "trees": { "type": "array" }
+      }
+    }
+  }
+}
