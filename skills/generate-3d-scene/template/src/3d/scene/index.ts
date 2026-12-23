@@ -5,26 +5,47 @@
  */
 export { createScene, type SceneHandle, type SceneOptions, getLoadBadgeState } from './createScene';
 export {
-  loadAssetManifest, makeAssetUrlResolver, resetAssetManifestCache,
-  type AssetManifest, type AssetManifestEntry,
+  loadAssetManifest,
+  makeAssetUrlResolver,
+  resetAssetManifestCache,
+  type AssetManifest,
+  type AssetManifestEntry,
 } from './asset-manifest';
 export * from './types';
 export type { SceneDiagnostics, LoadOutcome } from './diagnostics';
 export { offlineData, offlineResource } from './offline';
 export { getResourceScope, ResourceScope, type ResourceOwnership } from './resources';
 export {
-  applyCompiledAppearance, hasCompiledAppearance, type AppearanceApplyResult,
+  applyCompiledAppearance,
+  hasCompiledAppearance,
+  type AppearanceApplyResult,
 } from '../materials/appearance-runtime';
-export { applyState, type StateVisual, type VisualOverride, NON_MATERIAL_VISUAL_KEYS, findBySlotKey } from '../materials/materials';
 export {
-  createMaterialFromSpec, applyMaterialTextures, applyMaterialScalars, migrateMaterialSpec,
-  readMaterialSpec, clearMaterialTextureCache,
+  applyState,
+  type StateVisual,
+  type VisualOverride,
+  NON_MATERIAL_VISUAL_KEYS,
+  findBySlotKey,
+} from '../materials/materials';
+export {
+  createMaterialFromSpec,
+  applyMaterialTextures,
+  applyMaterialScalars,
+  migrateMaterialSpec,
+  readMaterialSpec,
+  clearMaterialTextureCache,
 } from '../materials/materials';
 export { PRIMITIVE_KINDS, type PrimitiveKind } from './primitives';
 export { handlerUtils } from '../components/factories/registry';
 export type { Component } from 'vue';
 
-export { QUALITY_PRESETS, qualityPreset, SHADOW_SIZES, normalizeRenderer, type QualityPreset } from '../rendering/render-settings';
+export {
+  QUALITY_PRESETS,
+  qualityPreset,
+  SHADOW_SIZES,
+  normalizeRenderer,
+  type QualityPreset,
+} from '../rendering/render-settings';
 export type { FrameStats } from '../rendering/RenderLoop';
 
 export type { SceneEngine } from './systems/SceneEngine';
@@ -32,4 +53,4 @@ export type { AssetEngine } from './systems/AssetEngine';
 export type { RenderLoop } from '../rendering/RenderLoop';
 export { makeAssetNodeFactory } from '../components/factories/registry';
 
-export {showSceneError} from './offline';
+export { showSceneError } from './offline';

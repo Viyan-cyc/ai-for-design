@@ -1,0 +1,278 @@
+{
+  "L1-floor": [
+    {
+      "layer": "L1-FLOOR",
+      "handle": "A4",
+      "instances": [],
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          5000,
+          0
+        ],
+        [
+          5000,
+          4000
+        ],
+        [
+          0,
+          4000
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "origin": "measured"
+    }
+  ],
+  "L1-wall-A0": [
+    {
+      "layer": "L1-WALL",
+      "handle": "A0",
+      "instances": [],
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          5000,
+          0
+        ]
+      ],
+      "origin": "measured"
+    }
+  ],
+  "L1-wall-A1": [
+    {
+      "layer": "L1-WALL",
+      "handle": "A1",
+      "instances": [],
+      "points": [
+        [
+          5000,
+          0
+        ],
+        [
+          5000,
+          4000
+        ]
+      ],
+      "origin": "measured"
+    }
+  ],
+  "L1-wall-A2": [
+    {
+      "layer": "L1-WALL",
+      "handle": "A2",
+      "instances": [],
+      "points": [
+        [
+          5000,
+          4000
+        ],
+        [
+          0,
+          4000
+        ]
+      ],
+      "origin": "measured"
+    }
+  ],
+  "L1-wall-A3": [
+    {
+      "layer": "L1-WALL",
+      "handle": "A3",
+      "instances": [],
+      "points": [
+        [
+          0,
+          4000
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "origin": "measured"
+    }
+  ],
+  "L1-door-A5": [
+    {
+      "layer": "L1-DOOR",
+      "handle": "A5",
+      "instances": [],
+      "points": [
+        [
+          1000,
+          0
+        ],
+        [
+          2000,
+          0
+        ]
+      ],
+      "origin": "measured"
+    }
+  ],
+  "L1-window-A6": [
+    {
+      "layer": "L1-WINDOW",
+      "handle": "A6",
+      "instances": [],
+      "points": [
+        [
+          5000,
+          1500
+        ],
+        [
+          5000,
+          3000
+        ]
+      ],
+      "origin": "measured"
+    }
+  ],
+  "L2-floor": [
+    {
+      "layer": "L2-FLOOR",
+      "handle": "AB",
+      "instances": [],
+      "points": [
+        [
+          8000,
+          0
+        ],
+        [
+          13000,
+          0
+        ],
+        [
+          13000,
+          4000
+        ],
+        [
+          8000,
+          4000
+        ],
+        [
+          8000,
+          0
+        ]
+      ],
+      "origin": "measured"
+    }
+  ],
+  "L2-wall-A7": [
+    {
+      "layer": "L2-WALL",
+      "handle": "A7",
+      "instances": [],
+      "points": [
+        [
+          8000,
+          0
+        ],
+        [
+          13000,
+          0
+        ]
+      ],
+      "origin": "measured"
+    }
+  ],
+  "L2-wall-A8": [
+    {
+      "layer": "L2-WALL",
+      "handle": "A8",
+      "instances": [],
+      "points": [
+        [
+          13000,
+          0
+        ],
+        [
+          13000,
+          4000
+        ]
+      ],
+      "origin": "measured"
+    }
+  ],
+  "L2-wall-A9": [
+    {
+      "layer": "L2-WALL",
+      "handle": "A9",
+      "instances": [],
+      "points": [
+        [
+          13000,
+          4000
+        ],
+        [
+          8000,
+          4000
+        ]
+      ],
+      "origin": "measured"
+    }
+  ],
+  "L2-wall-AA": [
+    {
+      "layer": "L2-WALL",
+      "handle": "AA",
+      "instances": [],
+      "points": [
+        [
+          8000,
+          4000
+        ],
+        [
+          8000,
+          0
+        ]
+      ],
+      "origin": "measured"
+    }
+  ],
+  "L2-window-AC": [
+    {
+      "layer": "L2-FRONT-WINDOW",
+      "handle": "AC",
+      "instances": [],
+      "points": [
+        [
+          9000,
+          0
+        ],
+        [
+          10000,
+          0
+        ]
+      ],
+      "origin": "measured"
+    }
+  ],
+  "L2-window-AD": [
+    {
+      "layer": "L2-WINDOW",
+      "handle": "AD",
+      "instances": [],
+      "points": [
+        [
+          13000,
+          1500
+        ],
+        [
+          13000,
+          3000
+        ]
+      ],
+      "origin": "measured"
+    }
+  ]
+}

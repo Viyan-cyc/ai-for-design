@@ -13,7 +13,9 @@ let unmounted = false;
 
 onMounted(async () => {
   const host = sceneHost.value;
-  if (!host) return;
+  if (!host) {
+    return;
+  }
 
   try {
     const { handle: scene } = await bootScene(host, { externalCardHost: true });
@@ -23,17 +25,24 @@ onMounted(async () => {
     }
 
     handle.value = scene;
-    if (import.meta.env.DEV || (window.__scene3dOffline && new URLSearchParams(window.location.search).get('debug') === '1')) {
+    if (
+      import.meta.env.DEV ||
+      (window.__scene3dOffline && new URLSearchParams(window.location.search).get('debug') === '1')
+    ) {
       debugWindow.__scene3d = scene;
     }
   } catch (error) {
-    if (!unmounted) showSceneError(error);
+    if (!unmounted) {
+      showSceneError(error);
+    }
   }
 });
 
 onBeforeUnmount(() => {
   unmounted = true;
-  if (debugWindow.__scene3d === handle.value) delete debugWindow.__scene3d;
+  if (debugWindow.__scene3d === handle.value) {
+    delete debugWindow.__scene3d;
+  }
   handle.value?.dispose();
 });
 </script>

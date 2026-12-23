@@ -58,14 +58,17 @@ const setTheme = (theme: 'light' | 'dark'): void => {
       handle.update({ map: { ...(data.map as Record<string, unknown>), theme } });
     } else {
       const color = theme === 'light' ? '#eef0f3' : '#202733';
-      handle.update({ scene: { ...data.scene, background: color, fog: data.scene.fog ? { ...data.scene.fog, color } : null } });
+      handle.update({
+        scene: { ...data.scene, background: color, fog: data.scene.fog ? { ...data.scene.fog, color } : null },
+      });
     }
   });
 };
 const themeSelected = (theme: string): boolean => {
   void state.value;
   const data = props.bridge.handle.serialize();
-  return props.bridge.handle.viewMode === 'map' ? (data.map as Record<string, unknown>).theme === theme
+  return props.bridge.handle.viewMode === 'map'
+    ? (data.map as Record<string, unknown>).theme === theme
     : data.scene.background === (theme === 'light' ? '#eef0f3' : '#202733');
 };
 const frameSelection = (): void => {
@@ -85,16 +88,61 @@ onBeforeUnmount(() => {
 
 <template>
   <nav class="viewport-tools" aria-label="视口快捷操作">
-    <button class="ed-btn" :disabled="!state.selection.length" title="聚焦当前选中对象（F）" @click="frameSelection">聚焦</button>
+    <button class="ed-btn" :disabled="!state.selection.length" title="聚焦当前选中对象（F）" @click="frameSelection">
+      聚焦
+    </button>
     <button class="ed-btn" title="从上方观察，保留当前投影类型" @click="setView(true)">俯视</button>
     <button class="ed-btn" title="倾斜观察场景" @click="setView(false)">鸟瞰</button>
-    <button v-for="theme in (['light', 'dark'] as const)" :key="theme" class="ed-btn" :class="{ 'ed-btn--active': themeSelected(theme) }" :aria-pressed="themeSelected(theme)" title="切换场景外观，保留模型材质" @click="setTheme(theme)">{{ theme === 'light' ? '浅色' : '深色' }}</button>
-    <button class="ed-btn" :class="{ 'ed-btn--active': gridVisible }" :aria-pressed="gridVisible" title="显示或隐藏编辑辅助网格" @click="toggleGrid">网格</button>
-    <button class="ed-btn" :aria-pressed="state.transformSpace === 'local'" title="切换变换手柄的世界／局部坐标；缩放沿局部轴" @click="props.bridge.toggleTransformSpace()">{{ state.transformSpace === 'world' ? '世界坐标' : '局部坐标' }}</button>
-    <button class="ed-btn" :aria-pressed="focused" title="收起两侧面板，保留视口工具" @click="emit('toggle-focus')">{{ focused ? '退出专注' : '专注显示' }}</button>
+    <button
+      v-for="theme in ['light', 'dark'] as const"
+      :key="theme"
+      class="ed-btn"
+      :class="{ 'ed-btn--active': themeSelected(theme) }"
+      :aria-pressed="themeSelected(theme)"
+      title="切换场景外观，保留模型材质"
+      @click="setTheme(theme)"
+    >
+      {{ theme === 'light' ? '浅色' : '深色' }}
+    </button>
+    <button
+      class="ed-btn"
+      :class="{ 'ed-btn--active': gridVisible }"
+      :aria-pressed="gridVisible"
+      title="显示或隐藏编辑辅助网格"
+      @click="toggleGrid"
+    >
+      网格
+    </button>
+    <button
+      class="ed-btn"
+      :aria-pressed="state.transformSpace === 'local'"
+      title="切换变换手柄的世界／局部坐标；缩放沿局部轴"
+      @click="props.bridge.toggleTransformSpace()"
+    >
+      {{ state.transformSpace === 'world' ? '世界坐标' : '局部坐标' }}
+    </button>
+    <button class="ed-btn" :aria-pressed="focused" title="收起两侧面板，保留视口工具" @click="emit('toggle-focus')">
+      {{ focused ? '退出专注' : '专注显示' }}
+    </button>
   </nav>
 </template>
 
 <style scoped>
-.viewport-tools { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); display: flex; gap: 5px; padding: 7px; max-width: calc(100% - 28px); overflow-x: auto; background: var(--ed-panel); border: 1px solid var(--ed-border); border-radius: 10px; box-shadow: var(--ed-shadow); pointer-events: auto; z-index: 5; }
+.viewport-tools {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 5px;
+  padding: 7px;
+  max-width: calc(100% - 28px);
+  overflow-x: auto;
+  background: var(--ed-panel);
+  border: 1px solid var(--ed-border);
+  border-radius: 10px;
+  box-shadow: var(--ed-shadow);
+  pointer-events: auto;
+  z-index: 5;
+}
 </style>

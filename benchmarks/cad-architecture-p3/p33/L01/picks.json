@@ -1,0 +1,74 @@
+{
+  "L01:wall:L1-wall-A0": [
+    {
+      "layer": "WALL",
+      "handle": "A0",
+      "instances": [],
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          6000,
+          0
+        ]
+      ],
+      "origin": "measured"
+    }
+  ],
+  "L01:wall:L1-wall-A1": [
+    {
+      "layer": "WALL",
+      "handle": "A1",
+      "instances": [],
+      "points": [
+        [
+          6000,
+          0
+        ],
+        [
+          6000,
+          4000
+        ]
+      ],
+      "origin": "measured"
+    }
+  ],
+  "L01:door:L1-door-A2": [
+    {
+      "layer": "DOOR",
+      "handle": "A2",
+      "instances": [],
+      "points": [
+        [
+          1000,
+          0
+        ],
+        [
+          2000,
+          0
+        ]
+      ],
+      "origin": "measured"
+    }
+  ],
+  "L01:window:L1-window-A3": [
+    {
+      "layer": "WINDOW",
+      "handle": "A3",
+      "instances": [],
+      "points": [
+        [
+          6000,
+          1500
+        ],
+        [
+          6000,
+          3000
+        ]
+      ],
+      "origin": "measured"
+    }
+  ]
+}

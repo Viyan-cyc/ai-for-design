@@ -33,8 +33,7 @@ const compiledVisuals: Record<string, VisualOverride> = {};
 const compiledMaterialLib: Record<string, MaterialLibEntry> = {};
 
 export interface AppearanceApplyResult {
-
-  /** 应用的视觉层条目数（编译表非空条目） */
+  // 应用的视觉层条目数（编译表非空条目）
   visualEntries: number;
 
   /** 实例化的材质库条目数 */
@@ -46,8 +45,7 @@ export interface AppearanceApplyResult {
 
 /** 应用源（由 boot 显式传入编译常量；省略则为空） */
 export interface AppearanceSource {
-
-  /** 节点视觉层（generated/appearance.ts 的 compiledVisuals） */
+  // 节点视觉层（generated/appearance.ts 的 compiledVisuals）
   visuals: Record<string, VisualOverride>;
 
   /** 材质库（generated/appearance.ts 的 compiledMaterialLib） */
@@ -61,12 +59,11 @@ export const hasCompiledAppearance = (source?: AppearanceSource): boolean => {
 };
 
 /** 引用库材质的编译视觉条目（nodeId → visual；只含物体级/槽位级 libraryRef） */
-const libRefVisuals = (
-  visuals: Record<string, VisualOverride>,
-): Array<[string, VisualOverride]> =>
+const libRefVisuals = (visuals: Record<string, VisualOverride>): Array<[string, VisualOverride]> =>
   Object.entries(visuals).filter(
-    ([, v]) => typeof v?.libraryRef === 'string'
-      || Object.values<VisualOverride>(v?.slots ?? {}).some((s) => typeof s?.libraryRef === 'string'),
+    ([, v]) =>
+      typeof v?.libraryRef === 'string' ||
+      Object.values<VisualOverride>(v?.slots ?? {}).some((s) => typeof s?.libraryRef === 'string'),
   );
 
 /**
@@ -125,9 +122,7 @@ export const applyCompiledAppearance = (
 };
 
 /** mat_id → 共享材质实例（P4-R1：标量 + 贴图槽异步赋值全应用；P4-RR1：打库标记） */
-const instantiateMaterialLib = (
-  lib: Record<string, MaterialLibEntry>,
-): Map<string, THREE.Material> => {
+const instantiateMaterialLib = (lib: Record<string, MaterialLibEntry>): Map<string, THREE.Material> => {
   const instances = new Map<string, THREE.Material>();
   for (const [matId, entry] of Object.entries(lib)) {
     const mat = createMaterialFromSpec(entry.spec);
@@ -158,8 +153,9 @@ const attachLibraryRuntime = (
     if (!visual) {
       return;
     }
-    const hasLibRef = typeof visual.libraryRef === 'string'
-      || Object.values<VisualOverride>(visual.slots ?? {}).some((s) => typeof s?.libraryRef === 'string');
+    const hasLibRef =
+      typeof visual.libraryRef === 'string' ||
+      Object.values<VisualOverride>(visual.slots ?? {}).some((s) => typeof s?.libraryRef === 'string');
     if (!hasLibRef) {
       return;
     }

@@ -1,0 +1,20 @@
+{
+  "name": "@a3d/cad-offline",
+  "version": "0.7.0",
+  "protocol": 2,
+  "bridge": 1,
+  "python": "win32-x64-cp312",
+  "ezdxf": "1.4.5",
+  "building": 1,
+  "node": 24,
+  "components": "0.1.1",
+  "files": {
+    "cli.mjs": "24e7807c889515c1675769ae5d6b7b9d443b1b87137b92ee2ead94e4f3c3b0c2",
+    "read_model.py": "9286aef5e92aaee65cdaa66757e5fbc7a25900fba2811081a714553a3e15d345",
+    "win32-x64-cp312.txt": "6b6ca4835cdfe5bc0373d24bfc0a0fe22137da1780eaf62f26c825f5cba081b2",
+    "PYTHON-NOTICES.txt": "fccad947799743b0b62b3269b8f0a230535f1df59c55faf36f372923e5181e78",
+    "LICENSE.txt": "5e358d12bffd91a940f1ca6bb99c68fc1126129de5881e67b63e501dc99c1b52",
+    "THIRD-PARTY.txt": "ef7258650a03e1b9d97aae29441b35118364217c4f10746c4d3d7a53bac53813"
+  },
+  "sha256": "ba1061d9151012a328be010f5d36e84187debb59bcae9b00b80e4764ac2e04ec"
+}

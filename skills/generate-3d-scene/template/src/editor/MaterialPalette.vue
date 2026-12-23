@@ -1,16 +1,13 @@
-<script setup lang="ts">
+<!--
+edit/MaterialPalette — 材质素材浮动面板（浏览 / 应用 / 管理）
 
-/**
- * edit/MaterialPalette — 材质素材浮动面板（浏览 / 应用 / 管理）
- *
- * 双分组：我的材质库（用户新建，行内删除/编辑）+ 内置材质（种子，点击应用）——
- * **一材质一行**。点击条目 = 应用到选中物体（link）；删除引用中条目走行内二次确认
- * （no-alert 规则禁用 window.confirm）。浮动面板（FloatingPanel 外壳，无遮罩可拖拽）。
- * 仅呈现层——数据契约 / MaterialLibService API 零改动。
- */
-import {
-  computed, onBeforeUnmount, ref, watch,
-} from 'vue';
+双分组：我的材质库（用户新建，行内删除/编辑）+ 内置材质（种子，点击应用）——
+**一材质一行**。点击条目 = 应用到选中物体（link）；删除引用中条目走行内二次确认
+（no-alert 规则禁用 window.confirm）。浮动面板（FloatingPanel 外壳，无遮罩可拖拽）。
+仅呈现层——数据契约 / MaterialLibService API 零改动。
+ -->
+<script setup lang="ts">
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import type { MaterialSpec } from '../3d/scene/types';
 import type { MaterialLibService } from './MaterialLibService';
 import type { Bridge } from './Bridge';
@@ -18,10 +15,21 @@ import FloatingPanel from './FloatingPanel.vue';
 import { materialSwatch } from './material-preview';
 import { showEditorMessage } from './message';
 
-const props = defineProps<{ bridge: Bridge; materialLib: MaterialLibService; anchorId: string | null; x: number; y: number; slotKey?: string | null }>();
+const props = defineProps<{
+  bridge: Bridge;
+  materialLib: MaterialLibService;
+  anchorId: string | null;
+  x: number;
+  y: number;
+  slotKey?: string | null;
+}>();
 const emit = defineEmits<{ (e: 'close'): void; (e: 'edit', id: string): void }>();
 
-interface Entry { id: string; name: string; spec: MaterialSpec; }
+interface Entry {
+  id: string;
+  name: string;
+  spec: MaterialSpec;
+}
 
 const entries = ref<Entry[]>([]);
 const refresh = (): void => {
@@ -48,9 +56,13 @@ const refCount = (id: string): number => props.materialLib.referencingNodes(id).
 
 const swatchStyle = materialSwatch;
 const feedback = ref('');
-const targetLabel = computed(() => props.anchorId
-  ? props.slotKey ? `${props.anchorId } / ${ props.slotKey}` : `${props.anchorId }（整个模型）`
-  : '未选择对象');
+const targetLabel = computed(() =>
+  props.anchorId
+    ? props.slotKey
+      ? `${props.anchorId} / ${props.slotKey}`
+      : `${props.anchorId}（整个模型）`
+    : '未选择对象',
+);
 const activeId = computed(() => {
   void entries.value;
   if (!props.anchorId) {
@@ -109,34 +121,18 @@ const confirmDelete = (id: string): void => {
 </script>
 
 <template>
-  <FloatingPanel
-    title="材质素材"
-    :x="props.x"
-    :y="props.y"
-    @close="emit('close')"
-  >
+  <FloatingPanel title="材质素材" :x="props.x" :y="props.y" @close="emit('close')">
     <p class="mpal__scope">应用到：{{ targetLabel }}</p>
     <p v-if="feedback" class="mpal__scope" role="status">{{ feedback }}</p>
     <div class="mpal__tools">
-      <button
-        class="ed-btn"
-        @click="createNew"
-      >
-        ＋新建
-      </button>
-      <input
-        v-model="query"
-        class="mpal__search"
-        placeholder="搜索…"
-      >
+      <button class="ed-btn" @click="createNew">＋新建</button>
+      <input v-model="query" class="mpal__search" placeholder="搜索…" />
     </div>
 
     <div class="mpal__list">
       <!-- 我的材质库（行内含删除 / 编辑） -->
       <template v-if="myEntries.length > 0">
-        <div class="mpal__grp-t">
-          我的材质库
-        </div>
+        <div class="mpal__grp-t">我的材质库</div>
         <div
           v-for="e in myEntries"
           :key="e.id"
@@ -148,50 +144,23 @@ const confirmDelete = (id: string): void => {
           @keydown.space.prevent.self="applyToObject(e.id)"
           @click="applyToObject(e.id)"
         >
-          <span
-            class="mpal__sw"
-            :style="swatchStyle(e.spec)"
-          />
+          <span class="mpal__sw" :style="swatchStyle(e.spec)" />
           <span class="mpal__name">{{ e.name }}{{ activeId === e.id ? ' · 当前' : '' }}</span>
           <template v-if="pendingDelete === e.id">
             <span class="mpal__confirm">{{ refCount(e.id) }} 个物体将保留外观转为独立副本</span>
-            <button
-              class="mpal__act mpal__act--danger"
-              @click.stop="confirmDelete(e.id)"
-            >
-              删除
-            </button>
-            <button
-              class="mpal__act"
-              @click.stop="cancelDelete"
-            >
-              取消
-            </button>
+            <button class="mpal__act mpal__act--danger" @click.stop="confirmDelete(e.id)">删除</button>
+            <button class="mpal__act" @click.stop="cancelDelete">取消</button>
           </template>
           <template v-else>
-            <button
-              class="mpal__act"
-              title="删除"
-              @click.stop="askDelete(e.id)"
-            >
-              ✕
-            </button>
-            <button
-              class="mpal__act"
-              title="编辑材质球"
-              @click.stop="emit('edit', e.id)"
-            >
-              ⚙
-            </button>
+            <button class="mpal__act" title="删除" @click.stop="askDelete(e.id)">✕</button>
+            <button class="mpal__act" title="编辑材质球" @click.stop="emit('edit', e.id)">⚙</button>
           </template>
         </div>
       </template>
 
       <!-- 内置材质（一材质一行，点击应用） -->
       <template v-if="builtinEntries.length > 0">
-        <div class="mpal__grp-t">
-          内置材质
-        </div>
+        <div class="mpal__grp-t">内置材质</div>
         <div
           v-for="e in builtinEntries"
           :key="e.id"
@@ -203,27 +172,28 @@ const confirmDelete = (id: string): void => {
           @keydown.space.prevent.self="applyToObject(e.id)"
           @click="applyToObject(e.id)"
         >
-          <span
-            class="mpal__sw"
-            :style="swatchStyle(e.spec)"
-          />
+          <span class="mpal__sw" :style="swatchStyle(e.spec)" />
           <span class="mpal__name">{{ e.name }}{{ activeId === e.id ? ' · 当前' : '' }}</span>
         </div>
       </template>
 
-      <div
-        v-if="filtered.length === 0"
-        class="mpal__empty"
-      >
-        无匹配材质
-      </div>
+      <div v-if="filtered.length === 0" class="mpal__empty">无匹配材质</div>
     </div>
   </FloatingPanel>
 </template>
 
 <style scoped>
-.mpal__scope { margin: 0; padding: 4px 12px 8px; font-size: 11px; color: var(--ed-dim); overflow-wrap: anywhere; }
-.mpal__row--active { outline: 1px solid var(--ed-accent); outline-offset: -1px; }
+.mpal__scope {
+  margin: 0;
+  padding: 4px 12px 8px;
+  font-size: 11px;
+  color: var(--ed-dim);
+  overflow-wrap: anywhere;
+}
+.mpal__row--active {
+  outline: 1px solid var(--ed-accent);
+  outline-offset: -1px;
+}
 .mpal__tools {
   display: flex;
   gap: 6px;

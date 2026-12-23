@@ -1,4 +1,5 @@
 import { sceneChanges, copyChanges } from './scene-changes';
+
 /**
  * edit/SaveService — 写回工程 scene-data.json
  *
@@ -6,9 +7,7 @@ import { sceneChanges, copyChanges } from './scene-changes';
  */
 import { ref } from 'vue';
 import type { SceneHandle } from '../3d/scene/createScene';
-import {
-  offlineData, offlineResource, RESERVED_KEYS, type SceneData,
-} from '../3d/scene/index';
+import { offlineData, offlineResource, RESERVED_KEYS, type SceneData } from '../3d/scene/index';
 import type { Bridge } from './Bridge';
 import { showEditorMessage } from './message';
 
@@ -42,26 +41,32 @@ export class SaveService {
     }
     const textures: Record<string, string> = {};
     const ids = new Map<string, string>();
-    const scene = JSON.parse(JSON.stringify(data, (_key, value: unknown) => {
-      if (typeof value !== 'string') {
-        return value;
-      }
-      if (value.startsWith('blob:')) {
-        throw new Error('场景含临时资源，请重新选择贴图后保存');
-      }
-      if (!value.startsWith('data:image/')) {
-        return value;
-      }
-      let id = ids.get(value);
-      if (!id) {
-        id = `saved-texture:${ids.size}`;
-        ids.set(value, id);
-        textures[id] = value;
-      }
-      return id;
-    })) as SceneData;
+    const scene = JSON.parse(
+      JSON.stringify(data, (_key, value: unknown) => {
+        if (typeof value !== 'string') {
+          return value;
+        }
+        if (value.startsWith('blob:')) {
+          throw new Error('场景含临时资源，请重新选择贴图后保存');
+        }
+        if (!value.startsWith('data:image/')) {
+          return value;
+        }
+        let id = ids.get(value);
+        if (!id) {
+          id = `saved-texture:${ids.size}`;
+          ids.set(value, id);
+          textures[id] = value;
+        }
+        return id;
+      }),
+    ) as SceneData;
     return {
-      format: 'scene3d-scene', version: 1, sourceId: offline.sourceId, scene, textures,
+      format: 'scene3d-scene',
+      version: 1,
+      sourceId: offline.sourceId,
+      scene,
+      textures,
     };
   }
 
@@ -131,7 +136,9 @@ export class SaveService {
       if (
         offlineData() &&
         typeof item === 'string' &&
-        (/^(?:map|lightMap|envMap|sheenColorMap|sheenRoughnessMap|iridescenceMap|iridescenceThicknessMap|anisotropyMap|normalMap|roughnessMap|metalnessMap|aoMap|emissiveMap|alphaMap|bumpMap|displacementMap|clearcoatMap|clearcoatNormalMap|clearcoatRoughnessMap|transmissionMap|thicknessMap|specularMap|specularColorMap|specularIntensityMap|url|texture)$/i.test(key) ||
+        (/^(?:map|lightMap|envMap|sheenColorMap|sheenRoughnessMap|iridescenceMap|iridescenceThicknessMap|anisotropyMap|normalMap|roughnessMap|metalnessMap|aoMap|emissiveMap|alphaMap|bumpMap|displacementMap|clearcoatMap|clearcoatNormalMap|clearcoatRoughnessMap|transmissionMap|thicknessMap|specularMap|specularColorMap|specularIntensityMap|url|texture)$/i.test(
+          key,
+        ) ||
           /^\/?(?:scene3d\/)?assets\//.test(item))
       ) {
         offlineResource(item);
@@ -144,6 +151,14 @@ export class SaveService {
     this.bridge.restoreSnapshot(scene);
     this.dirty.value = JSON.stringify(this.handle.serialize()) !== this.savedSnapshot;
     showEditorMessage('场景已导入，可撤销恢复导入前状态。');
+  }
+
+  exportScene(): void {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(this.encode(), null, 2)], { type: 'application/json' }));
+    link.download = 'scene.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   }
 
   chooseImport(): void {
@@ -164,39 +179,66 @@ export class SaveService {
 
   /** Persist a captured snapshot; edits made during I/O remain dirty. */
   async save(): Promise<void> {
-    if (this.saving.value) { return; }
-    if (JSON.stringify(this.handle.serialize()) === this.savedSnapshot) { return; }
+    if (this.saving.value) {
+      return;
+    }
+    if (JSON.stringify(this.handle.serialize()) === this.savedSnapshot) {
+      return;
+    }
     this.saving.value = true;
     try {
       this.bridge?.endLiveEdit();
       const snapshot = JSON.stringify(this.handle.serialize());
-      if (snapshot.includes('blob:')) { throw new Error('场景含临时资源，请重新选择贴图后保存'); }
+      if (snapshot.includes('blob:')) {
+        throw new Error('场景含临时资源，请重新选择贴图后保存');
+      }
 
       // 构造 scene3d-changes 文本,两种模式都通过 postMessage 回传 host:
       // host 收到后自行决定回写方式(dev 模式直接写文件 / 离线模式发 AI 重构建)。
       const changes = sceneChanges(JSON.parse(this.savedSnapshot), JSON.parse(snapshot));
-      console.log('[scene3d/save] changes count:', changes.length, 'DEV:', import.meta.env.DEV, 'inHostIframe:', typeof window !== 'undefined' && window.parent !== window, 'offlineData:', !!offlineData());
+      console.log(
+        '[scene3d/save] changes count:',
+        changes.length,
+        'DEV:',
+        import.meta.env.DEV,
+        'inHostIframe:',
+        typeof window !== 'undefined' && window.parent !== window,
+        'offlineData:',
+        !!offlineData(),
+      );
       if (changes.length) {
         const payload = {
-          format: 'scene3d-changes', version: 1, sourceId: offlineData()?.sourceId,
+          format: 'scene3d-changes',
+          version: 1,
+          sourceId: offlineData()?.sourceId,
           changes,
         };
-        const text = '请将以下场景修改应用到对应工程 public/data/scene.json。先逐项核对 before；不匹配时不要覆盖已有修改。path 是路径数组；缺少 after 表示删除，数组整体替换。保留其他数据，完成后重新构建离线页面。图片 data URI 为资源内容，请保留或落盘后更新引用。\n\n' + JSON.stringify(payload, null, 2);
+        const text = `请将以下场景修改应用到对应工程 public/data/scene.json。先逐项核对 before；不匹配时不要覆盖已有修改。path 是路径数组；缺少 after 表示删除，数组整体替换。保留其他数据，完成后重新构建离线页面。图片 data URI 为资源内容，请保留或落盘后更新引用。\n\n${JSON.stringify(
+          payload,
+          null,
+          2,
+        )}`;
         try {
           parent?.postMessage({ type: 'od:scene3d-save', payload: text, sourceId: offlineData()?.sourceId }, '*');
           console.log('[scene3d/save] postMessage od:scene3d-send sent, payload length:', text.length);
-        } catch (e) { console.warn('[scene3d/save] postMessage failed:', e) }
+        } catch (e) {
+          console.warn('[scene3d/save] postMessage failed:', e);
+        }
       }
 
       // 仅在真正的 Vite dev server(独立浏览器窗口,parent === self)里直写工程文件;
       // host app iframe 内(parent !== self)无此端点,fetch 必 404,跳过,只走 postMessage + 剪贴板。
       const inHostIframe = typeof window !== 'undefined' && window.parent !== window;
       if (import.meta.env.DEV && !inHostIframe) {
-        const json = JSON.stringify(JSON.parse(snapshot), null, 2) + '\n';
+        const json = `${JSON.stringify(JSON.parse(snapshot), null, 2)}\n`;
         const response = await fetch('/__scene3d/save-scene', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: json,
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: json,
         });
-        if (!response.ok) { throw new Error(`写入工程失败 (${response.status})`); }
+        if (!response.ok) {
+          throw new Error(`写入工程失败 (${response.status})`);
+        }
         this.savedSnapshot = snapshot;
         this.dirty.value = JSON.stringify(this.handle.serialize()) !== snapshot;
         this.status.value = '已保存到源码';
@@ -206,18 +248,27 @@ export class SaveService {
 
       // host iframe 内 或 离线模式:postMessage 已回传。host iframe 内不再走剪贴板
       // (postMessage 已送达 host,会自动发 AI);仅在非 host 环境降级剪贴板兜底。
-      if (!changes.length) { showEditorMessage('没有需要保存的修改。'); return; }
+      if (!changes.length) {
+        showEditorMessage('没有需要保存的修改。');
+        return;
+      }
       if (inHostIframe) {
         this.status.value = '已回传宿主';
         showEditorMessage('修改已回传宿主,源码待写回。');
       } else {
-        const fallbackText = '请将以下场景修改应用到对应工程 public/data/scene.json。先逐项核对 before；不匹配时不要覆盖已有修改。path 是路径数组；缺少 after 表示删除，数组整体替换。保留其他数据，完成后重新构建离线页面。图片 data URI 为资源内容，请保留或落盘后更新引用。\n\n' + JSON.stringify({ format: 'scene3d-changes', version: 1, sourceId: offlineData()?.sourceId, changes }, null, 2);
+        const fallbackText = `请将以下场景修改应用到对应工程 public/data/scene.json。先逐项核对 before；不匹配时不要覆盖已有修改。path 是路径数组；缺少 after 表示删除，数组整体替换。保留其他数据，完成后重新构建离线页面。图片 data URI 为资源内容，请保留或落盘后更新引用。\n\n${JSON.stringify(
+          { format: 'scene3d-changes', version: 1, sourceId: offlineData()?.sourceId, changes },
+          null,
+          2,
+        )}`;
         const copied = await copyChanges(fallbackText);
         this.status.value = copied ? '已复制,待写回源码' : '待手动复制';
         showEditorMessage(copied ? '修改已回传宿主,源码待写回。' : '请在弹窗中手动复制修改。');
       }
     } catch (error) {
-      if (error instanceof Error && error.name === 'AbortError') { return; }
+      if (error instanceof Error && error.name === 'AbortError') {
+        return;
+      }
       this.status.value = '保存失败';
       showEditorMessage(`保存失败：${error instanceof Error ? error.message : String(error)}`);
     } finally {

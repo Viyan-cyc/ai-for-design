@@ -1,0 +1,138 @@
+{
+  "id": "M03",
+  "pass": true,
+  "levels": [
+    {
+      "level": "L1",
+      "iou": 1,
+      "doors": {
+        "precision": 1,
+        "recall": 1,
+        "missed": [],
+        "extra": [],
+        "matches": [
+          {
+            "id": "L1-door-A5",
+            "target": 0,
+            "centerError": 0,
+            "widthError": 0
+          }
+        ],
+        "pass": true
+      },
+      "windows": {
+        "precision": 1,
+        "recall": 1,
+        "missed": [],
+        "extra": [],
+        "matches": [
+          {
+            "id": "L1-window-A6",
+            "target": 0,
+            "centerError": 0,
+            "widthError": 0
+          }
+        ],
+        "pass": true
+      },
+      "dimensions": [
+        {
+          "wall": 0,
+          "length": 5,
+          "error": 0,
+          "pass": true
+        },
+        {
+          "wall": 1,
+          "length": 4,
+          "error": 0,
+          "pass": true
+        },
+        {
+          "wall": 2,
+          "length": 5,
+          "error": 0,
+          "pass": true
+        },
+        {
+          "wall": 3,
+          "length": 4,
+          "error": 0,
+          "pass": true
+        }
+      ],
+      "missingWalls": [],
+      "blocked": [],
+      "maxError": 0,
+      "elevationOk": true,
+      "slabOk": true,
+      "pass": true
+    },
+    {
+      "level": "L2",
+      "iou": 1,
+      "doors": {
+        "precision": null,
+        "recall": null,
+        "missed": [],
+        "extra": [],
+        "matches": [],
+        "pass": true
+      },
+      "windows": {
+        "precision": 1,
+        "recall": 1,
+        "missed": [],
+        "extra": [],
+        "matches": [
+          {
+            "id": "L2-window-AC",
+            "target": 0,
+            "centerError": 0,
+            "widthError": 0
+          },
+          {
+            "id": "L2-window-AD",
+            "target": 1,
+            "centerError": 0,
+            "widthError": 0
+          }
+        ],
+        "pass": true
+      },
+      "dimensions": [
+        {
+          "wall": 0,
+          "length": 5,
+          "error": 0,
+          "pass": true
+        },
+        {
+          "wall": 1,
+          "length": 4,
+          "error": 0,
+          "pass": true
+        },
+        {
+          "wall": 2,
+          "length": 5,
+          "error": 0,
+          "pass": true
+        },
+        {
+          "wall": 3,
+          "length": 4,
+          "error": 0,
+          "pass": true
+        }
+      ],
+      "missingWalls": [],
+      "blocked": [],
+      "maxError": 0,
+      "elevationOk": true,
+      "slabOk": true,
+      "pass": true
+    }
+  ],
+  "maxError": 0
+}

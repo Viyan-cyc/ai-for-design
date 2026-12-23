@@ -16,33 +16,45 @@ import { handlerUtils } from '../factories/registry';
 /** 车身侧视轮廓（x=车长方向，y=高度；单位米）。手调：前悬短后悬长，机盖下压，溜背收尾 */
 const BODY_OUTLINE: Array<[number, number]> = [
   // 车头→机盖
-  [-2.05, 0.32], [-1.95, 0.55], [-1.30, 0.62], [-0.85, 0.60],
+  [-2.05, 0.32],
+  [-1.95, 0.55],
+  [-1.3, 0.62],
+  [-0.85, 0.6],
   // A 柱→车顶→C 柱
-  [-0.72, 1.06], [0.42, 1.10], [0.95, 1.02],
+  [-0.72, 1.06],
+  [0.42, 1.1],
+  [0.95, 1.02],
   // 溜背→尾箱
-  [1.55, 0.72], [1.98, 0.68], [2.05, 0.45], [2.05, 0.32],
+  [1.55, 0.72],
+  [1.98, 0.68],
+  [2.05, 0.45],
+  [2.05, 0.32],
   // 后保险杠内凹
-  [1.85, 0.18], [1.60, 0.22],
+  [1.85, 0.18],
+  [1.6, 0.22],
   // 底边（侧裙留缺）
-  [1.20, 0.22], [-1.20, 0.22],
+  [1.2, 0.22],
+  [-1.2, 0.22],
   // 前保险杠内凹
-  [-1.60, 0.22], [-1.95, 0.18],
+  [-1.6, 0.22],
+  [-1.95, 0.18],
 ];
 
 /** 座舱玻璃轮廓（ windshield→roof→rear window，比车身缩进） */
 const GLASS_OUTLINE: Array<[number, number]> = [
-  [-0.68, 0.64], [-0.58, 1.02], [0.38, 1.06], [0.88, 0.70], [0.5, 0.66], [-0.3, 0.66],
+  [-0.68, 0.64],
+  [-0.58, 1.02],
+  [0.38, 1.06],
+  [0.88, 0.7],
+  [0.5, 0.66],
+  [-0.3, 0.66],
 ];
 
 const WIDTH = 1.78;
-const WHEEL = { radius: 0.34, width: 0.24, hubRadius: 0.20, x: 1.28, y: 0.34 };
+const WHEEL = { radius: 0.34, width: 0.24, hubRadius: 0.2, x: 1.28, y: 0.34 };
 
 /** 2D 轮廓 → 挤出网格（居中于 z 轴，bevel 给边缘光影） */
-const extrudeOutline = (
-  points: Array<[number, number]>,
-  depth: number,
-  bevel: number,
-): THREE.BufferGeometry => {
+const extrudeOutline = (points: Array<[number, number]>, depth: number, bevel: number): THREE.BufferGeometry => {
   const shape = new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y)));
   const geo = new THREE.ExtrudeGeometry(shape, {
     depth: depth - bevel * 2,
@@ -92,10 +104,7 @@ const buildTire = (): THREE.Group => {
   const alloy = new THREE.MeshStandardMaterial({ color: '#b8bcc4', metalness: 0.9, roughness: 0.25 });
   for (const side of [-1, 1]) {
     const s = side < 0 ? 'inner' : 'outer';
-    const disc = new THREE.Mesh(
-      new THREE.CylinderGeometry(WHEEL.hubRadius, WHEEL.hubRadius, 0.02, 24),
-      alloy,
-    );
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(WHEEL.hubRadius, WHEEL.hubRadius, 0.02, 24), alloy);
     disc.name = `hub_disc_${s}`;
     disc.rotation.x = Math.PI / 2;
     disc.position.z = (side * WHEEL.width) / 2 - side * 0.01;
@@ -133,7 +142,9 @@ export const registerCarHandler = (sceneEngine: SceneEngine): void => {
 
     // ── 车身（轮廓挤出 + 倒角）
     const paint = new THREE.MeshStandardMaterial({
-      color: paintColor, metalness: 0.75, roughness: 0.28,
+      color: paintColor,
+      metalness: 0.75,
+      roughness: 0.28,
     });
     const body = new THREE.Mesh(extrudeOutline(BODY_OUTLINE, WIDTH, 0.06), paint);
     body.name = 'body';
@@ -141,8 +152,11 @@ export const registerCarHandler = (sceneEngine: SceneEngine): void => {
 
     // ── 座舱玻璃（独立轮廓，缩进+抬高避免 z-fighting）
     const glass = new THREE.MeshPhysicalMaterial({
-      color: '#182028', metalness: 0.1, roughness: 0.06,
-      transparent: true, opacity: 0.82,
+      color: '#182028',
+      metalness: 0.1,
+      roughness: 0.06,
+      transparent: true,
+      opacity: 0.82,
     });
     const cabin = new THREE.Mesh(extrudeOutline(GLASS_OUTLINE, WIDTH - 0.14, 0.03), glass);
     cabin.name = 'cabin_glass';
@@ -150,17 +164,17 @@ export const registerCarHandler = (sceneEngine: SceneEngine): void => {
 
     // ── 前后保险杠（哑光塑料，贴齐车身端面）
     const bumperMat = new THREE.MeshStandardMaterial({ color: '#1d1f24', metalness: 0.15, roughness: 0.75 });
-    for (const [bx, flip, end] of [[-2.02, 1, 'front'], [2.02, -1, 'rear']] as const) {
-      const bumper = new THREE.Mesh(
-        new THREE.BoxGeometry(0.14, 0.30, WIDTH - 0.10),
-        bumperMat,
-      );
+    for (const [bx, flip, end] of [
+      [-2.02, 1, 'front'],
+      [2.02, -1, 'rear'],
+    ] as const) {
+      const bumper = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.3, WIDTH - 0.1), bumperMat);
       bumper.name = `bumper_${end}`;
       bumper.position.set(bx, 0.27, 0);
       host.add(bumper);
       // 通风口格栅
       const grille = new THREE.Mesh(
-        new THREE.BoxGeometry(0.03, 0.10, WIDTH - 0.5),
+        new THREE.BoxGeometry(0.03, 0.1, WIDTH - 0.5),
         new THREE.MeshStandardMaterial({ color: '#0c0d10', roughness: 0.6 }),
       );
       grille.name = `grille_${end}`;
@@ -170,19 +184,25 @@ export const registerCarHandler = (sceneEngine: SceneEngine): void => {
 
     // ── 车灯（嵌入端面，自发光）
     const headMat = new THREE.MeshStandardMaterial({
-      color: '#e8f0ff', emissive: '#cfe0ff', emissiveIntensity: 1.6, roughness: 0.2,
+      color: '#e8f0ff',
+      emissive: '#cfe0ff',
+      emissiveIntensity: 1.6,
+      roughness: 0.2,
     });
     const tailMat = new THREE.MeshStandardMaterial({
-      color: '#7a0e0e', emissive: '#ff2020', emissiveIntensity: 1.2, roughness: 0.3,
+      color: '#7a0e0e',
+      emissive: '#ff2020',
+      emissiveIntensity: 1.2,
+      roughness: 0.3,
     });
     for (const side of [-1, 1]) {
-      const head = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.10, 0.34), headMat);
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.1, 0.34), headMat);
       head.name = `headlight_${side < 0 ? 'l' : 'r'}`;
       head.position.set(-2.06, 0.52, side * (WIDTH / 2 - 0.28));
       host.add(head);
-      const tail = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.09, 0.30), tailMat);
+      const tail = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.09, 0.3), tailMat);
       tail.name = `taillight_${side < 0 ? 'l' : 'r'}`;
-      tail.position.set(2.06, 0.60, side * (WIDTH / 2 - 0.26));
+      tail.position.set(2.06, 0.6, side * (WIDTH / 2 - 0.26));
       host.add(tail);
     }
 
@@ -193,7 +213,7 @@ export const registerCarHandler = (sceneEngine: SceneEngine): void => {
       arm.name = `mirror_arm_${side < 0 ? 'l' : 'r'}`;
       arm.position.set(-0.62, 0.96, side * (WIDTH / 2 + 0.02));
       host.add(arm);
-      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.08, 0.05), paint);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.08, 0.05), paint);
       cap.name = `mirror_cap_${side < 0 ? 'l' : 'r'}`;
       cap.position.set(-0.62, 0.96, side * (WIDTH / 2 + 0.09));
       host.add(cap);
@@ -201,8 +221,10 @@ export const registerCarHandler = (sceneEngine: SceneEngine): void => {
 
     // ── 车轮（四个，前轮略内束视觉可忽略）
     for (const wheelPos of [
-      [-WHEEL.x, WIDTH / 2 - WHEEL.width / 2 + 0.02], [WHEEL.x, WIDTH / 2 - WHEEL.width / 2 + 0.02],
-      [-WHEEL.x, -(WIDTH / 2 - WHEEL.width / 2 + 0.02)], [WHEEL.x, -(WIDTH / 2 - WHEEL.width / 2 + 0.02)],
+      [-WHEEL.x, WIDTH / 2 - WHEEL.width / 2 + 0.02],
+      [WHEEL.x, WIDTH / 2 - WHEEL.width / 2 + 0.02],
+      [-WHEEL.x, -(WIDTH / 2 - WHEEL.width / 2 + 0.02)],
+      [WHEEL.x, -(WIDTH / 2 - WHEEL.width / 2 + 0.02)],
     ] as Array<[number, number]>) {
       const x = wheelPos[0];
       const z = wheelPos[1];
@@ -214,7 +236,16 @@ export const registerCarHandler = (sceneEngine: SceneEngine): void => {
       host.add(wheel);
       // 轮眉（拱形薄壳，半球柱裁一半）
       const fender = new THREE.Mesh(
-        new THREE.CylinderGeometry(WHEEL.radius + 0.07, WHEEL.radius + 0.07, WHEEL.width + 0.06, 18, 1, false, 0, Math.PI),
+        new THREE.CylinderGeometry(
+          WHEEL.radius + 0.07,
+          WHEEL.radius + 0.07,
+          WHEEL.width + 0.06,
+          18,
+          1,
+          false,
+          0,
+          Math.PI,
+        ),
         paint,
       );
       fender.name = `fender_${pos}_${side}`;

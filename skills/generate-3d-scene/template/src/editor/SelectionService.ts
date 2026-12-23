@@ -29,8 +29,7 @@ export class SelectionService {
   private downY = 0;
 
   /** 锁定物体跳过视口拾取（__visuals.locked；树中仍可选中看属性，Spline 同款） */
-  private isUnlocked = (id: string): boolean =>
-    !this.bridge.isLocked(id);
+  private isUnlocked = (id: string): boolean => !this.bridge.isLocked(id);
 
   constructor(
     private handle: SceneHandle,
@@ -60,7 +59,9 @@ export class SelectionService {
   };
 
   private onClick = (ev: MouseEvent): void => {
-    if (!this.enabled) { return; }
+    if (!this.enabled) {
+      return;
+    }
     // 位移超阈值 = Gizmo 拖拽/轨道旋转的收尾 click，不改选区（Spline 同款行为）
     const moved = Math.hypot(ev.clientX - this.downX, ev.clientY - this.downY);
     if (moved > 3) {
@@ -76,7 +77,9 @@ export class SelectionService {
   };
 
   private onKeydown = (ev: KeyboardEvent): void => {
-    if (!this.enabled) { return; }
+    if (!this.enabled) {
+      return;
+    }
     if (ev.key === 'Escape') {
       this.bridge.clearSelection();
       this.syncHighlights();

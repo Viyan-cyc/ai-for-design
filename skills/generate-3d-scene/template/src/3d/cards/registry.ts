@@ -57,9 +57,7 @@ const DEFAULT_CARD_OFFSET: [number, number, number] = [0, 1, 0];
 
 export const setupCards = (deps: CardSystemDeps): CardSystem => {
   // camera 是 getter（投影切换会换实例），不解构以保持活性；其余为静态引用
-  const {
-    scene, resolveNode, resolveObject, enumerateNodes, container, components,
-  } = deps;
+  const { scene, resolveNode, resolveObject, enumerateNodes, container, components } = deps;
 
   const css2dRenderer = new CSS2DRenderer();
   css2dRenderer.domElement.style.cssText = 'position:absolute;top:0;left:0;pointer-events:none;';
@@ -80,7 +78,9 @@ export const setupCards = (deps: CardSystemDeps): CardSystem => {
   // render() patches the previous VNode; matching component types retain local state.
   const fallbacks = new WeakSet<HTMLElement>();
   const renderCard = (el: HTMLElement, type: string, props: Record<string, unknown>): void => {
-    if (deps.externalCardHost) return;
+    if (deps.externalCardHost) {
+      return;
+    }
     const component = components[type];
     if (!component) {
       render(null, el);
@@ -89,7 +89,9 @@ export const setupCards = (deps: CardSystemDeps): CardSystem => {
       console.warn(`[cards] 未注册的卡片组件: ${type}（node=${props.id}）`);
       return;
     }
-    if (fallbacks.delete(el)) el.textContent = '';
+    if (fallbacks.delete(el)) {
+      el.textContent = '';
+    }
     const vnode = h(component, props);
     vnode.appContext = deps.appContext ?? null;
     render(vnode, el);
@@ -152,7 +154,9 @@ export const setupCards = (deps: CardSystemDeps): CardSystem => {
   const unmountCard = (key: string): void => {
     const anchor = anchors.get(key);
     if (anchor) {
-      if (!deps.externalCardHost) render(null, anchor.element);
+      if (!deps.externalCardHost) {
+        render(null, anchor.element);
+      }
       anchor.removeFromParent();
       anchor.element.remove();
       anchors.delete(key);
@@ -263,7 +267,9 @@ export const setupCards = (deps: CardSystemDeps): CardSystem => {
           changed = true;
         } else {
           clickToggled.delete(nodeId);
-          if (!state.visible) continue;
+          if (!state.visible) {
+            continue;
+          }
           state.visible = false;
           changed = true;
         }
@@ -282,7 +288,9 @@ export const setupCards = (deps: CardSystemDeps): CardSystem => {
     },
 
     dispose() {
-      for (const key of [...anchors.keys()]) unmountCard(key);
+      for (const key of [...anchors.keys()]) {
+        unmountCard(key);
+      }
       states.clear();
       listeners.clear();
       css2dRenderer.domElement.remove();

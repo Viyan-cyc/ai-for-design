@@ -1,0 +1,341 @@
+{
+  "schemaVersion": 1,
+  "id": "M03",
+  "unit": "m",
+  "levels": [
+    {
+      "id": "L1",
+      "name": "1 层",
+      "height": 3,
+      "elevation": 0
+    },
+    {
+      "id": "L2",
+      "name": "2 层",
+      "height": 3,
+      "elevation": 3
+    }
+  ],
+  "elements": [
+    {
+      "id": "L1-floor",
+      "kind": "slab",
+      "position": [
+        2.5,
+        0,
+        -2
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "thickness": 0.18,
+      "width": 5,
+      "depth": 4,
+      "levelId": "L1"
+    },
+    {
+      "kind": "wall",
+      "id": "L1-wall-A0",
+      "levelId": "L1",
+      "width": 0.2,
+      "height": 3,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "path": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          5,
+          0,
+          0
+        ]
+      ],
+      "close": false
+    },
+    {
+      "kind": "wall",
+      "id": "L1-wall-A1",
+      "levelId": "L1",
+      "width": 0.2,
+      "height": 3,
+      "position": [
+        5,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "path": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          -4
+        ]
+      ],
+      "close": false
+    },
+    {
+      "kind": "wall",
+      "id": "L1-wall-A2",
+      "levelId": "L1",
+      "width": 0.2,
+      "height": 3,
+      "position": [
+        5,
+        0,
+        -4
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "path": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          -5,
+          0,
+          0
+        ]
+      ],
+      "close": false
+    },
+    {
+      "kind": "wall",
+      "id": "L1-wall-A3",
+      "levelId": "L1",
+      "width": 0.2,
+      "height": 3,
+      "position": [
+        0,
+        0,
+        -4
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "path": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          4
+        ]
+      ],
+      "close": false
+    },
+    {
+      "id": "L1-door-A5",
+      "kind": "door",
+      "levelId": "L1",
+      "wallId": "L1-wall-A0",
+      "segment": 0,
+      "offset": 1,
+      "width": 1,
+      "height": 2.1,
+      "sill": 0
+    },
+    {
+      "id": "L1-window-A6",
+      "kind": "window",
+      "levelId": "L1",
+      "wallId": "L1-wall-A1",
+      "segment": 0,
+      "offset": 1.5,
+      "width": 1.5,
+      "height": 1.2,
+      "sill": 0.9
+    },
+    {
+      "id": "L2-floor",
+      "kind": "slab",
+      "position": [
+        2.5,
+        0,
+        -2
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "thickness": 0.18,
+      "width": 5,
+      "depth": 4,
+      "levelId": "L2"
+    },
+    {
+      "kind": "wall",
+      "id": "L2-wall-A7",
+      "levelId": "L2",
+      "width": 0.2,
+      "height": 3,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "path": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          5,
+          0,
+          0
+        ]
+      ],
+      "close": false
+    },
+    {
+      "kind": "wall",
+      "id": "L2-wall-A8",
+      "levelId": "L2",
+      "width": 0.2,
+      "height": 3,
+      "position": [
+        5,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "path": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          -4
+        ]
+      ],
+      "close": false
+    },
+    {
+      "kind": "wall",
+      "id": "L2-wall-A9",
+      "levelId": "L2",
+      "width": 0.2,
+      "height": 3,
+      "position": [
+        5,
+        0,
+        -4
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "path": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          -5,
+          0,
+          0
+        ]
+      ],
+      "close": false
+    },
+    {
+      "kind": "wall",
+      "id": "L2-wall-AA",
+      "levelId": "L2",
+      "width": 0.2,
+      "height": 3,
+      "position": [
+        0,
+        0,
+        -4
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "path": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          4
+        ]
+      ],
+      "close": false
+    },
+    {
+      "id": "L2-window-AC",
+      "kind": "window",
+      "levelId": "L2",
+      "wallId": "L2-wall-A7",
+      "segment": 0,
+      "offset": 1,
+      "width": 1,
+      "height": 1.2,
+      "sill": 0.9
+    },
+    {
+      "id": "L2-window-AD",
+      "kind": "window",
+      "levelId": "L2",
+      "wallId": "L2-wall-A8",
+      "segment": 0,
+      "offset": 1.5,
+      "width": 1.5,
+      "height": 1.2,
+      "sill": 0.9
+    }
+  ]
+}

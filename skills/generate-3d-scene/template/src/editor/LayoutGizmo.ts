@@ -110,7 +110,12 @@ export class LayoutGizmo {
   /** 选中变化时由外部调用（edit-main 订阅 bridge 状态后转发） */
   syncSelection(): void {
     const ids = this.bridge.selectedIds;
-    if (ids.length === 0) {
+    const { fixed, planar } = this.bridge.getEditCapabilities(ids);
+    const mode = this.bridge.gizmoMode;
+    this.controls.showX = !planar || mode === 'translate';
+    this.controls.showZ = this.controls.showX;
+    this.controls.showY = !planar || mode === 'rotate';
+    if (fixed || (planar && mode === 'scale') || ids.length === 0) {
       this.slotTarget = null;
       this.detach();
       return;
@@ -186,15 +191,20 @@ export class LayoutGizmo {
       return;
     }
     const start = this.startTransform;
-    const moved = !obj.position.equals(start.position)
-      || !obj.rotation.equals(start.rotation)
-      || !obj.scale.equals(start.scale);
+    if (this.bridge.getEditCapabilities().planar) {
+      obj.position.y = start.position.y;
+      obj.rotation.set(0, obj.rotation.y, 0);
+      obj.scale.copy(start.scale);
+    }
+    const moved =
+      !obj.position.equals(start.position) || !obj.rotation.equals(start.rotation) || !obj.scale.equals(start.scale);
     if (!moved) {
       return;
     }
     // v3 均匀缩放柄病态增量回滚（不进撤销栈）
-    const insane = [obj.scale.x, obj.scale.y, obj.scale.z]
-      .some((v) => !Number.isFinite(v) || Math.abs(v) > 1e4 || Math.abs(v) < 1e-6);
+    const insane = [obj.scale.x, obj.scale.y, obj.scale.z].some(
+      (v) => !Number.isFinite(v) || Math.abs(v) > 1e4 || Math.abs(v) < 1e-6,
+    );
     if (insane) {
       obj.position.copy(start.position);
       obj.rotation.copy(start.rotation);
@@ -229,12 +239,14 @@ export class LayoutGizmo {
     }
     this.bridge.commit('变换', () => {
       this.bridge.handle.update({
-        [type]: [{
-          id,
-          position: [obj.position.x, obj.position.y, obj.position.z],
-          rotation: [obj.rotation.x, obj.rotation.y, obj.rotation.z],
-          scale: [obj.scale.x, obj.scale.y, obj.scale.z],
-        }],
+        [type]: [
+          {
+            id,
+            position: [obj.position.x, obj.position.y, obj.position.z],
+            rotation: [obj.rotation.x, obj.rotation.y, obj.rotation.z],
+            scale: [obj.scale.x, obj.scale.y, obj.scale.z],
+          },
+        ],
       });
     });
   }

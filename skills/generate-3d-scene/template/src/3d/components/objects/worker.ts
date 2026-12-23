@@ -15,8 +15,17 @@ import { handlerUtils } from '../factories/registry';
 
 /** 比例基准（身高 ~1.78m 站姿） */
 const H = {
-  head: 0.115, neck: 0.05, shoulderY: 1.44, chestTop: 1.42, waistY: 1.06,
-  hipY: 0.94, armTop: 1.40, armLen: 0.58, legTop: 0.92, legLen: 0.88, footY: 0.045,
+  head: 0.115,
+  neck: 0.05,
+  shoulderY: 1.44,
+  chestTop: 1.42,
+  waistY: 1.06,
+  hipY: 0.94,
+  armTop: 1.4,
+  armLen: 0.58,
+  legTop: 0.92,
+  legLen: 0.88,
+  footY: 0.045,
 };
 
 const suitMat = (color: string): THREE.MeshStandardMaterial =>
@@ -39,7 +48,11 @@ export const registerWorkerHandler = (sceneEngine: SceneEngine): void => {
     const helmet = new THREE.MeshStandardMaterial({ color: '#f5c518', roughness: 0.35, metalness: 0.15 });
     const dark = new THREE.MeshStandardMaterial({ color: '#181a1e', roughness: 0.8 });
     const reflect = new THREE.MeshStandardMaterial({
-      color: '#c8ccd2', roughness: 0.15, metalness: 0.7, emissive: '#30343a', emissiveIntensity: 0.25,
+      color: '#c8ccd2',
+      roughness: 0.15,
+      metalness: 0.7,
+      emissive: '#30343a',
+      emissiveIntensity: 0.25,
     });
 
     // ── 腿（锥度 + 膝盖微前倾姿态）
@@ -77,7 +90,7 @@ export const registerWorkerHandler = (sceneEngine: SceneEngine): void => {
     belt.position.y = H.waistY + 0.01;
     group.add(belt);
     // 胸口反光条（环绕薄环）×2
-    for (const [i, y] of [1.30, 1.38].entries()) {
+    for (const [i, y] of [1.3, 1.38].entries()) {
       const strip = new THREE.Mesh(new THREE.CylinderGeometry(0.212, 0.208, 0.035, 14), reflect);
       strip.name = `reflect_strip_${i + 1}`;
       strip.scale.z = 0.73;
@@ -88,7 +101,7 @@ export const registerWorkerHandler = (sceneEngine: SceneEngine): void => {
     // ── 头 + 脖子
     const neck = new THREE.Mesh(tapered(0.045, 0.055, 0.09), skin);
     neck.name = 'neck';
-    neck.position.y = 1.50;
+    neck.position.y = 1.5;
     group.add(neck);
     const head = new THREE.Mesh(new THREE.SphereGeometry(H.head, 18, 14), skin);
     head.name = 'head';
@@ -110,9 +123,9 @@ export const registerWorkerHandler = (sceneEngine: SceneEngine): void => {
     }
     const brim = new THREE.Mesh(new THREE.LatheGeometry(brimProfile, 20), helmet);
     brim.name = 'helmet_brim';
-    brim.position.y = 1.70;
+    brim.position.y = 1.7;
     group.add(brim);
-    const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.03, 0.20), helmet);
+    const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.03, 0.2), helmet);
     ridge.name = 'helmet_ridge';
     ridge.position.y = 1.795;
     group.add(ridge);
@@ -137,13 +150,15 @@ export const registerWorkerHandler = (sceneEngine: SceneEngine): void => {
       group.add(upperGroup);
       // 前臂 + 手（接上臂末端，微前摆）
       const elbowWorld = new THREE.Vector3(
-        shoulderX + Math.sin(0.14) * 0.32 * side, H.armTop - 0.03 - Math.cos(0.14) * 0.32, 0,
+        shoulderX + Math.sin(0.14) * 0.32 * side,
+        H.armTop - 0.03 - Math.cos(0.14) * 0.32,
+        0,
       );
       const foreGroup = new THREE.Group();
       foreGroup.position.copy(elbowWorld);
       foreGroup.rotation.z = side * -0.24;
-      foreGroup.rotation.x = 0.10;
-      const fore = new THREE.Mesh(tapered(0.05, 0.04, 0.30), suit);
+      foreGroup.rotation.x = 0.1;
+      const fore = new THREE.Mesh(tapered(0.05, 0.04, 0.3), suit);
       fore.name = `forearm_${lr}`;
       fore.position.y = -0.15;
       const hand = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), skin);

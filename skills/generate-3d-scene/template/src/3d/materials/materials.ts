@@ -1,4 +1,5 @@
 import { invalidateResources } from '../rendering/render-invalidation';
+
 /**
  * engine/materials — 状态视觉注册表（v3：数据无材质，视觉全部在代码）
  *
@@ -16,8 +17,7 @@ import type { MaterialSpec, MaterialType } from '../scene/types';
 
 /** 单个状态的视觉规格 */
 export interface StateVisual {
-
-  /** 贴图 URL（普通资产/图元） */
+  // 贴图 URL（普通资产/图元）
   mapUrl?: string;
 
   /** 资产贴图集 key（多状态资产；AssetEngine.applyState 消费） */
@@ -41,8 +41,7 @@ export interface StateVisual {
 
 /** 编辑器视觉层条目（serialize 的 __visuals 字段；按需导出时编译进 appearance/generated/appearance.ts） */
 export interface VisualOverride extends Partial<Omit<MaterialSpec, 'type'>> {
-
-  /** 内联材质类型（与 libraryRef 互斥）；缺省 MeshStandardMaterial */
+  // 内联材质类型（与 libraryRef 互斥）；缺省 MeshStandardMaterial
   materialType?: MaterialType;
 
   /** 引用材质库条目（与 inline 调参字段互斥；共享实例归 MaterialLibService） */
@@ -69,8 +68,16 @@ export interface VisualOverride extends Partial<Omit<MaterialSpec, 'type'>> {
 
 /** VisualOverride 里不属于材质规格的键（保留物体现有这些字段用；增量纯开关判定也用） */
 export const NON_MATERIAL_VISUAL_KEYS = new Set([
-  'libraryRef', 'materialType', 'castShadow', 'receiveShadow', 'visible', 'locked', 'slots',
-  'position', 'rotation', 'scale',
+  'libraryRef',
+  'materialType',
+  'castShadow',
+  'receiveShadow',
+  'visible',
+  'locked',
+  'slots',
+  'position',
+  'rotation',
+  'scale',
 ]);
 
 /** 抽取 VisualOverride 中的内联材质字段（MaterialSpec 参数面） */
@@ -142,7 +149,7 @@ export const applyVisualOverride = (
   root.traverse((child) => {
     applyShadow(child);
     const mesh = child as THREE.Mesh;
-    if (!mesh.isMesh || refMode || !hasMaterial) {
+    if (!mesh.isMesh || mesh.userData.helper || refMode || !hasMaterial) {
       return;
     }
     const base = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
@@ -163,7 +170,6 @@ export const applyVisualOverride = (
       applyVisualOverride(target, slotOverride, 'full');
     }
   }
-
 };
 
 /**
@@ -284,11 +290,30 @@ const inheritTextures = (mat: THREE.Material, base: THREE.Material, spec: Materi
 
 /** 贴图槽全集（spec 中这些键是 URL 字符串；标量通道跳过） */
 const TEXTURE_SLOT_KEYS = new Set<string>([
-  'map', 'emissiveMap', 'normalMap', 'bumpMap', 'displacementMap', 'alphaMap', 'aoMap', 'lightMap', 'envMap',
-  'specularMap', 'roughnessMap', 'metalnessMap',
-  'clearcoatMap', 'clearcoatRoughnessMap', 'clearcoatNormalMap', 'transmissionMap', 'thicknessMap',
-  'specularIntensityMap', 'specularColorMap', 'sheenColorMap', 'sheenRoughnessMap',
-  'iridescenceMap', 'iridescenceThicknessMap', 'anisotropyMap',
+  'map',
+  'emissiveMap',
+  'normalMap',
+  'bumpMap',
+  'displacementMap',
+  'alphaMap',
+  'aoMap',
+  'lightMap',
+  'envMap',
+  'specularMap',
+  'roughnessMap',
+  'metalnessMap',
+  'clearcoatMap',
+  'clearcoatRoughnessMap',
+  'clearcoatNormalMap',
+  'transmissionMap',
+  'thicknessMap',
+  'specularIntensityMap',
+  'specularColorMap',
+  'sheenColorMap',
+  'sheenRoughnessMap',
+  'iridescenceMap',
+  'iridescenceThicknessMap',
+  'anisotropyMap',
 ]);
 
 /** 色彩空间三分桶（其余数据槽 NoColorSpace = Texture 默认，无需设置） */
@@ -302,26 +327,81 @@ const COLOR_KEYS = new Set(['color', 'emissive', 'attenuationColor', 'specularCo
 const VEC2_KEYS = new Set(['normalScale', 'clearcoatNormalScale', 'iridescenceThicknessRange']);
 
 const SIDE_MAP = { FrontSide: THREE.FrontSide, BackSide: THREE.BackSide, DoubleSide: THREE.DoubleSide } as const;
-const COMBINE_MAP = { MultiplyOperation: THREE.MultiplyOperation, MixOperation: THREE.MixOperation, AddOperation: THREE.AddOperation } as const;
-const NORMAL_MAP_TYPE_MAP = { TangentSpaceNormalMap: THREE.TangentSpaceNormalMap, ObjectSpaceNormalMap: THREE.ObjectSpaceNormalMap } as const;
+const COMBINE_MAP = {
+  MultiplyOperation: THREE.MultiplyOperation,
+  MixOperation: THREE.MixOperation,
+  AddOperation: THREE.AddOperation,
+} as const;
+const NORMAL_MAP_TYPE_MAP = {
+  TangentSpaceNormalMap: THREE.TangentSpaceNormalMap,
+  ObjectSpaceNormalMap: THREE.ObjectSpaceNormalMap,
+} as const;
 
 /** 类型切换字段白名单（迁移用）：COMMON 三类型共有；Standard 集含 Physical（继承关系） */
 const COMMON_FIELDS = [
-  'color', 'opacity', 'transparent', 'alphaTest', 'side', 'flatShading', 'wireframe', 'fog', 'vertexColors',
-  'emissive', 'emissiveIntensity',
-  'map', 'emissiveMap', 'normalMap', 'normalScale', 'normalMapType', 'bumpMap', 'bumpScale',
-  'displacementMap', 'displacementScale', 'displacementBias', 'alphaMap', 'aoMap', 'aoMapIntensity',
-  'lightMap', 'lightMapIntensity', 'envMap', 'envMapIntensity',
+  'color',
+  'opacity',
+  'transparent',
+  'alphaTest',
+  'side',
+  'flatShading',
+  'wireframe',
+  'fog',
+  'vertexColors',
+  'emissive',
+  'emissiveIntensity',
+  'map',
+  'emissiveMap',
+  'normalMap',
+  'normalScale',
+  'normalMapType',
+  'bumpMap',
+  'bumpScale',
+  'displacementMap',
+  'displacementScale',
+  'displacementBias',
+  'alphaMap',
+  'aoMap',
+  'aoMapIntensity',
+  'lightMap',
+  'lightMapIntensity',
+  'envMap',
+  'envMapIntensity',
 ];
 const LAMBERT_FIELDS = ['specularMap', 'combine', 'reflectivity', 'refractionRatio'];
 const STANDARD_FIELDS = ['roughness', 'roughnessMap', 'metalness', 'metalnessMap'];
 const PHYSICAL_FIELDS = [
-  'clearcoat', 'clearcoatRoughness', 'clearcoatNormalMap', 'clearcoatNormalScale', 'clearcoatMap', 'clearcoatRoughnessMap',
-  'transmission', 'transmissionMap', 'thickness', 'thicknessMap', 'attenuationColor', 'attenuationDistance', 'dispersion',
-  'specularIntensity', 'specularIntensityMap', 'specularColor', 'specularColorMap',
-  'sheen', 'sheenColor', 'sheenColorMap', 'sheenRoughness', 'sheenRoughnessMap',
-  'iridescence', 'iridescenceIOR', 'iridescenceThicknessRange', 'iridescenceMap', 'iridescenceThicknessMap',
-  'anisotropy', 'anisotropyRotation', 'anisotropyMap', 'ior',
+  'clearcoat',
+  'clearcoatRoughness',
+  'clearcoatNormalMap',
+  'clearcoatNormalScale',
+  'clearcoatMap',
+  'clearcoatRoughnessMap',
+  'transmission',
+  'transmissionMap',
+  'thickness',
+  'thicknessMap',
+  'attenuationColor',
+  'attenuationDistance',
+  'dispersion',
+  'specularIntensity',
+  'specularIntensityMap',
+  'specularColor',
+  'specularColorMap',
+  'sheen',
+  'sheenColor',
+  'sheenColorMap',
+  'sheenRoughness',
+  'sheenRoughnessMap',
+  'iridescence',
+  'iridescenceIOR',
+  'iridescenceThicknessRange',
+  'iridescenceMap',
+  'iridescenceThicknessMap',
+  'anisotropy',
+  'anisotropyRotation',
+  'anisotropyMap',
+  'ior',
 ];
 
 const fieldsForType = (type: MaterialType): Set<string> => {
@@ -374,11 +454,16 @@ export const applyMaterialScalars = (mat: THREE.Material, spec: MaterialSpec): v
 };
 
 /** 新建材质实例（唯一实例化入口；贴图槽由 applyMaterialTextures 异步赋值） */
-export const createMaterialFromSpec = (spec: MaterialSpec): THREE.MeshLambertMaterial | THREE.MeshStandardMaterial | THREE.MeshPhysicalMaterial => {
+export const createMaterialFromSpec = (
+  spec: MaterialSpec,
+): THREE.MeshLambertMaterial | THREE.MeshStandardMaterial | THREE.MeshPhysicalMaterial => {
   const type = spec.type ?? 'MeshStandardMaterial';
-  const mat = type === 'MeshLambertMaterial' ? new THREE.MeshLambertMaterial()
-    : type === 'MeshPhysicalMaterial' ? new THREE.MeshPhysicalMaterial()
-      : new THREE.MeshStandardMaterial();
+  const mat =
+    type === 'MeshLambertMaterial'
+      ? new THREE.MeshLambertMaterial()
+      : type === 'MeshPhysicalMaterial'
+        ? new THREE.MeshPhysicalMaterial()
+        : new THREE.MeshStandardMaterial();
   applyMaterialScalars(mat, spec);
   mat.needsUpdate = true;
   return mat;
@@ -429,16 +514,21 @@ export const applyMaterialTextures = async (mat: THREE.Material, spec: MaterialS
     if (typeof val !== 'string') {
       continue;
     }
-    const colorSpace = SRGB_SLOTS.has(slot) ? THREE.SRGBColorSpace
-      : LINEAR_SLOTS.has(slot) ? THREE.LinearSRGBColorSpace : THREE.NoColorSpace;
+    const colorSpace = SRGB_SLOTS.has(slot)
+      ? THREE.SRGBColorSpace
+      : LINEAR_SLOTS.has(slot)
+        ? THREE.LinearSRGBColorSpace
+        : THREE.NoColorSpace;
     const channel = UV1_SLOTS.has(slot) ? 1 : 0;
-    jobs.push(loadMaterialTexture(val, colorSpace, channel).then((tex) => {
-      if (texGenerations.get(mat) !== gen) {
-        return; // 已有更新一轮的赋值（或清除）——旧结果丢弃
-      }
-      m[slot] = tex;
-      mat.needsUpdate = true;
-    }));
+    jobs.push(
+      loadMaterialTexture(val, colorSpace, channel).then((tex) => {
+        if (texGenerations.get(mat) !== gen) {
+          return; // 已有更新一轮的赋值（或清除）——旧结果丢弃
+        }
+        m[slot] = tex;
+        mat.needsUpdate = true;
+      }),
+    );
   }
   await Promise.all(jobs);
 };
@@ -481,9 +571,8 @@ export const readMaterialSpec = (mesh: THREE.Mesh): MaterialSpec => {
   if (!base) {
     return { type: 'MeshStandardMaterial' };
   }
-  const type: MaterialType = base.type === 'MeshLambertMaterial' || base.type === 'MeshPhysicalMaterial'
-    ? base.type
-    : 'MeshStandardMaterial';
+  const type: MaterialType =
+    base.type === 'MeshLambertMaterial' || base.type === 'MeshPhysicalMaterial' ? base.type : 'MeshStandardMaterial';
   const spec: Record<string, unknown> = { type };
   const b = base as unknown as Record<string, unknown>;
   for (const key of fieldsForType(type)) {
@@ -567,9 +656,8 @@ export const applyVisualToMaterial = (mat: THREE.MeshStandardMaterial, visual: S
     mat.needsUpdate = true;
   }
   if (visual.side !== undefined) {
-    mat.side = visual.side === 'FrontSide' ? THREE.FrontSide
-      : visual.side === 'BackSide' ? THREE.BackSide
-        : THREE.DoubleSide;
+    mat.side =
+      visual.side === 'FrontSide' ? THREE.FrontSide : visual.side === 'BackSide' ? THREE.BackSide : THREE.DoubleSide;
   }
 };
 
@@ -601,14 +689,18 @@ export const applyState = async (
       return;
     }
     const base = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-    const cloned = base.map((m) => claimPrivateMaterial((m ?? new THREE.MeshStandardMaterial()).clone()) as THREE.MeshStandardMaterial);
+    const cloned = base.map(
+      (m) => claimPrivateMaterial((m ?? new THREE.MeshStandardMaterial()).clone()) as THREE.MeshStandardMaterial,
+    );
     if (visual.mapUrl) {
-      pending.push(loadTexture(visual.mapUrl).then((tex) => {
-        cloned.forEach((std) => {
-          std.map = tex;
-          std.needsUpdate = true;
-        });
-      }));
+      pending.push(
+        loadTexture(visual.mapUrl).then((tex) => {
+          cloned.forEach((std) => {
+            std.map = tex;
+            std.needsUpdate = true;
+          });
+        }),
+      );
     }
     // visual.map（资产贴图集 key）由 AssetEngine.applyState 消费（预载贴图集在资产侧）
     cloned.forEach((std) => {

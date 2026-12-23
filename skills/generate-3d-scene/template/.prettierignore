@@ -5,6 +5,7 @@
 
 # 二进制/产物/依赖
 dist/
+offline/
 node_modules/
 public/scene3d/assets/
 vendor/
@@ -53,3 +54,7 @@ index.html
 # 从旧 handler/cards 目录迁出的存量示例，沿用原豁免
 src/scene3d/scene/handlers/
 src/business/cards/ExampleCard.vue
+
+# Upstream copies checked by scripts/check-decoders.mjs
+/public/decoders/draco/draco_decoder.js
+/public/decoders/draco/draco_wasm_wrapper.js

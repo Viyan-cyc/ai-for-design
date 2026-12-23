@@ -23,8 +23,7 @@ export const MODEL_SPEC_LIMITS = {
 };
 
 interface CacheEntry {
-
-  /** 原始加载结果（clone 源） */
+  // 原始加载结果（clone 源）
   root: THREE.Object3D;
   report: ModelSpecReport;
   promise: Promise<void>;
@@ -228,7 +227,10 @@ export class AssetEngine {
    * 登记多状态资产的贴图集（manifest.states：状态 key → 视觉规格；贴图 key → URL）。
    * 入库管线（批次 2）/ init 脚手架按资产 manifest 调用；无登记 = 常规资产开箱即用。
    */
-  registerAssetStates(assetId: string, states: { textures: Record<string, string>; visualByState: Record<string, StateVisual> }): void {
+  registerAssetStates(
+    assetId: string,
+    states: { textures: Record<string, string>; visualByState: Record<string, StateVisual> },
+  ): void {
     const entry = this.cache.get(assetId);
     if (!entry) {
       console.warn(`[AssetEngine] registerAssetStates: 资产未加载 ${assetId}`);
@@ -282,12 +284,14 @@ export class AssetEngine {
         return mat;
       });
       if (texUrl) {
-        pending.push(loadTexture(texUrl).then((tex) => {
-          cloned.forEach((std) => {
-            std.map = tex;
-            std.needsUpdate = true;
-          });
-        }));
+        pending.push(
+          loadTexture(texUrl).then((tex) => {
+            cloned.forEach((std) => {
+              std.map = tex;
+              std.needsUpdate = true;
+            });
+          }),
+        );
       } else if (visual.map) {
         console.warn(`[AssetEngine] 贴图集缺 key: ${assetId}.${visual.map}（状态 ${stateName}）`);
       }

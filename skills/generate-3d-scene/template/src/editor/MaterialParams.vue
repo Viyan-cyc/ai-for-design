@@ -12,20 +12,31 @@ import { showEditorMessage } from './message';
  * 只读 spec 显示，输入经 change(key, value) 回抛；父级负责持久化
  * （内联 → 写 __visuals 视觉层；库引用 → 改库条目热更）。
  */
-import {
-  computed, onBeforeUnmount, ref, watch,
-} from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import type { MaterialSpec, MaterialType } from '../3d/scene/types';
 
 const props = defineProps<{ spec: MaterialSpec; targetKey: string; textures?: TexturePreviews }>();
-const emit = defineEmits<{ (e: 'change', key: string, value: unknown): void; (e: 'colorBegin'): void; (e: 'colorEnd'): void }>();
+const emit = defineEmits<{
+  (e: 'change', key: string, value: unknown): void;
+  (e: 'colorBegin'): void;
+  (e: 'colorEnd'): void;
+}>();
 
 interface ParamD {
-  key: string; label: string;
+  key: string;
+  label: string;
   kind: 'range' | 'number' | 'color' | 'check' | 'select' | 'vec2';
-  min?: number; max?: number; step?: number; options?: string[];
+  min?: number;
+  max?: number;
+  step?: number;
+  options?: string[];
 }
-interface GroupD { key: string; label: string; defaultOpen: boolean; params: ParamD[]; }
+interface GroupD {
+  key: string;
+  label: string;
+  defaultOpen: boolean;
+  params: ParamD[];
+}
 
 /** 参数默认值（仅用于面板显示缺省，写入只落显式值） */
 const MAT_DEFAULTS: Record<string, unknown> = {
@@ -77,18 +88,35 @@ const MAT_DEFAULTS: Record<string, unknown> = {
 const BASIC_PARAMS: ParamD[] = [
   { key: 'color', label: '颜色', kind: 'color' },
   {
-    key: 'opacity', label: '不透明度', kind: 'range', min: 0, max: 1, step: 0.01,
+    key: 'opacity',
+    label: '不透明度',
+    kind: 'range',
+    min: 0,
+    max: 1,
+    step: 0.01,
   },
   { key: 'transparent', label: '启用透明混合', kind: 'check' },
   {
-    key: 'alphaTest', label: '透明裁剪阈值', kind: 'number', min: 0, max: 1, step: 0.01,
+    key: 'alphaTest',
+    label: '透明裁剪阈值',
+    kind: 'number',
+    min: 0,
+    max: 1,
+    step: 0.01,
   },
   { key: 'emissive', label: '自发光', kind: 'color' },
   {
-    key: 'emissiveIntensity', label: '自发光强度', kind: 'number', min: 0, step: 0.1,
+    key: 'emissiveIntensity',
+    label: '自发光强度',
+    kind: 'number',
+    min: 0,
+    step: 0.1,
   },
   {
-    key: 'side', label: '面渲染', kind: 'select', options: ['FrontSide', 'BackSide', 'DoubleSide'],
+    key: 'side',
+    label: '面渲染',
+    kind: 'select',
+    options: ['FrontSide', 'BackSide', 'DoubleSide'],
   },
   { key: 'flatShading', label: '平直着色', kind: 'check' },
   { key: 'wireframe', label: '线框', kind: 'check' },
@@ -97,21 +125,44 @@ const BASIC_PARAMS: ParamD[] = [
 ];
 const STANDARD_PARAMS: ParamD[] = [
   {
-    key: 'roughness', label: '粗糙度', kind: 'range', min: 0, max: 1, step: 0.01,
+    key: 'roughness',
+    label: '粗糙度',
+    kind: 'range',
+    min: 0,
+    max: 1,
+    step: 0.01,
   },
   {
-    key: 'metalness', label: '金属度', kind: 'range', min: 0, max: 1, step: 0.01,
+    key: 'metalness',
+    label: '金属度',
+    kind: 'range',
+    min: 0,
+    max: 1,
+    step: 0.01,
   },
 ];
 const LAMBERT_PARAMS: ParamD[] = [
   {
-    key: 'reflectivity', label: '反射强度', kind: 'range', min: 0, max: 1, step: 0.01,
+    key: 'reflectivity',
+    label: '反射强度',
+    kind: 'range',
+    min: 0,
+    max: 1,
+    step: 0.01,
   },
   {
-    key: 'refractionRatio', label: '折射比例', kind: 'number', min: 0, max: 1, step: 0.01,
+    key: 'refractionRatio',
+    label: '折射比例',
+    kind: 'number',
+    min: 0,
+    max: 1,
+    step: 0.01,
   },
   {
-    key: 'combine', label: '环境混合方式', kind: 'select', options: ['MultiplyOperation', 'MixOperation', 'AddOperation'],
+    key: 'combine',
+    label: '环境混合方式',
+    kind: 'select',
+    options: ['MultiplyOperation', 'MixOperation', 'AddOperation'],
   },
 ];
 const PHYSICAL_GROUPS: GroupD[] = [
@@ -121,13 +172,26 @@ const PHYSICAL_GROUPS: GroupD[] = [
     defaultOpen: false,
     params: [
       {
-        key: 'clearcoat', label: '清漆强度', kind: 'range', min: 0, max: 1, step: 0.01,
+        key: 'clearcoat',
+        label: '清漆强度',
+        kind: 'range',
+        min: 0,
+        max: 1,
+        step: 0.01,
       },
       {
-        key: 'clearcoatRoughness', label: '清漆粗糙度', kind: 'range', min: 0, max: 1, step: 0.01,
+        key: 'clearcoatRoughness',
+        label: '清漆粗糙度',
+        kind: 'range',
+        min: 0,
+        max: 1,
+        step: 0.01,
       },
       {
-        key: 'clearcoatNormalScale', label: '清漆法线强度', kind: 'vec2', step: 0.1,
+        key: 'clearcoatNormalScale',
+        label: '清漆法线强度',
+        kind: 'vec2',
+        step: 0.1,
       },
     ],
   },
@@ -137,20 +201,40 @@ const PHYSICAL_GROUPS: GroupD[] = [
     defaultOpen: false,
     params: [
       {
-        key: 'transmission', label: '透射强度', kind: 'range', min: 0, max: 1, step: 0.01,
+        key: 'transmission',
+        label: '透射强度',
+        kind: 'range',
+        min: 0,
+        max: 1,
+        step: 0.01,
       },
       {
-        key: 'thickness', label: '厚度', kind: 'number', step: 0.1,
+        key: 'thickness',
+        label: '厚度',
+        kind: 'number',
+        step: 0.1,
       },
       {
-        key: 'ior', label: '折射率', kind: 'number', min: 1, max: 2.333, step: 0.01,
+        key: 'ior',
+        label: '折射率',
+        kind: 'number',
+        min: 1,
+        max: 2.333,
+        step: 0.01,
       },
       { key: 'attenuationColor', label: '吸收颜色', kind: 'color' },
       {
-        key: 'attenuationDistance', label: '衰减距离', kind: 'number', step: 0.1,
+        key: 'attenuationDistance',
+        label: '衰减距离',
+        kind: 'number',
+        step: 0.1,
       },
       {
-        key: 'dispersion', label: '色散', kind: 'number', min: 0, step: 0.1,
+        key: 'dispersion',
+        label: '色散',
+        kind: 'number',
+        min: 0,
+        step: 0.1,
       },
     ],
   },
@@ -160,7 +244,12 @@ const PHYSICAL_GROUPS: GroupD[] = [
     defaultOpen: false,
     params: [
       {
-        key: 'specularIntensity', label: '镜面强度', kind: 'range', min: 0, max: 1, step: 0.01,
+        key: 'specularIntensity',
+        label: '镜面强度',
+        kind: 'range',
+        min: 0,
+        max: 1,
+        step: 0.01,
       },
       { key: 'specularColor', label: '镜面颜色', kind: 'color' },
     ],
@@ -171,11 +260,21 @@ const PHYSICAL_GROUPS: GroupD[] = [
     defaultOpen: false,
     params: [
       {
-        key: 'sheen', label: '织物光泽', kind: 'range', min: 0, max: 1, step: 0.01,
+        key: 'sheen',
+        label: '织物光泽',
+        kind: 'range',
+        min: 0,
+        max: 1,
+        step: 0.01,
       },
       { key: 'sheenColor', label: '光泽颜色', kind: 'color' },
       {
-        key: 'sheenRoughness', label: '光泽粗糙度', kind: 'range', min: 0, max: 1, step: 0.01,
+        key: 'sheenRoughness',
+        label: '光泽粗糙度',
+        kind: 'range',
+        min: 0,
+        max: 1,
+        step: 0.01,
       },
     ],
   },
@@ -185,13 +284,26 @@ const PHYSICAL_GROUPS: GroupD[] = [
     defaultOpen: false,
     params: [
       {
-        key: 'iridescence', label: '虹彩强度', kind: 'range', min: 0, max: 1, step: 0.01,
+        key: 'iridescence',
+        label: '虹彩强度',
+        kind: 'range',
+        min: 0,
+        max: 1,
+        step: 0.01,
       },
       {
-        key: 'iridescenceIOR', label: '虹彩折射率', kind: 'number', min: 1, max: 2.333, step: 0.01,
+        key: 'iridescenceIOR',
+        label: '虹彩折射率',
+        kind: 'number',
+        min: 1,
+        max: 2.333,
+        step: 0.01,
       },
       {
-        key: 'iridescenceThicknessRange', label: '虹彩厚度范围', kind: 'vec2', step: 1,
+        key: 'iridescenceThicknessRange',
+        label: '虹彩厚度范围',
+        kind: 'vec2',
+        step: 1,
       },
     ],
   },
@@ -201,10 +313,18 @@ const PHYSICAL_GROUPS: GroupD[] = [
     defaultOpen: false,
     params: [
       {
-        key: 'anisotropy', label: '各向异性强度', kind: 'range', min: 0, max: 1, step: 0.01,
+        key: 'anisotropy',
+        label: '各向异性强度',
+        kind: 'range',
+        min: 0,
+        max: 1,
+        step: 0.01,
       },
       {
-        key: 'anisotropyRotation', label: '各向异性旋转', kind: 'number', step: 0.01,
+        key: 'anisotropyRotation',
+        label: '各向异性旋转',
+        kind: 'number',
+        step: 0.01,
       },
     ],
   },
@@ -214,11 +334,18 @@ const rawSpec = computed<Record<string, unknown>>(() => props.spec as unknown as
 const matType = computed<MaterialType>(() => props.spec.type ?? 'MeshStandardMaterial');
 
 const matGroups = computed<GroupD[]>(() => {
-  const common = BASIC_PARAMS.filter(p => ['color', 'opacity', 'transparent'].includes(p.key));
-  if (matType.value !== 'MeshLambertMaterial') { common.push(...STANDARD_PARAMS); }
+  const common = BASIC_PARAMS.filter((p) => ['color', 'opacity', 'transparent'].includes(p.key));
+  if (matType.value !== 'MeshLambertMaterial') {
+    common.push(...STANDARD_PARAMS);
+  }
   const groups: GroupD[] = [
     { key: 'common', label: '常用外观', defaultOpen: true, params: common },
-    { key: 'advanced', label: '高级表面设置', defaultOpen: false, params: BASIC_PARAMS.filter(p => !['color', 'opacity', 'transparent'].includes(p.key)) },
+    {
+      key: 'advanced',
+      label: '高级表面设置',
+      defaultOpen: false,
+      params: BASIC_PARAMS.filter((p) => !['color', 'opacity', 'transparent'].includes(p.key)),
+    },
   ];
   if (matType.value === 'MeshLambertMaterial') {
     groups.push({ key: 'lambert', label: '反射与折射', defaultOpen: false, params: LAMBERT_PARAMS });
@@ -230,10 +357,15 @@ const matGroups = computed<GroupD[]>(() => {
 });
 
 const COMMON_TEXTURES: Array<{ key: string; label: string }> = [
-  { key: 'map', label: '颜色贴图' }, { key: 'emissiveMap', label: '自发光贴图' },
-  { key: 'normalMap', label: '法线贴图' }, { key: 'bumpMap', label: '凹凸贴图' },
-  { key: 'displacementMap', label: '置换贴图' }, { key: 'alphaMap', label: '透明贴图' },
-  { key: 'aoMap', label: '环境遮蔽贴图' }, { key: 'lightMap', label: '光照贴图' }, { key: 'envMap', label: '环境贴图' },
+  { key: 'map', label: '颜色贴图' },
+  { key: 'emissiveMap', label: '自发光贴图' },
+  { key: 'normalMap', label: '法线贴图' },
+  { key: 'bumpMap', label: '凹凸贴图' },
+  { key: 'displacementMap', label: '置换贴图' },
+  { key: 'alphaMap', label: '透明贴图' },
+  { key: 'aoMap', label: '环境遮蔽贴图' },
+  { key: 'lightMap', label: '光照贴图' },
+  { key: 'envMap', label: '环境贴图' },
 ];
 const textureSlots = computed<Array<{ key: string; label: string }>>(() => {
   const t = matType.value;
@@ -245,12 +377,18 @@ const textureSlots = computed<Array<{ key: string; label: string }>>(() => {
   }
   if (t === 'MeshPhysicalMaterial') {
     extra.push(
-      { key: 'clearcoatMap', label: 'clearcoatMap' }, { key: 'clearcoatRoughnessMap', label: 'clearcoatRoughnessMap' },
-      { key: 'clearcoatNormalMap', label: 'clearcoatNormalMap' }, { key: 'transmissionMap', label: 'transmissionMap' },
-      { key: 'thicknessMap', label: 'thicknessMap' }, { key: 'specularIntensityMap', label: 'specularIntensityMap' },
-      { key: 'specularColorMap', label: 'specularColorMap' }, { key: 'sheenColorMap', label: 'sheenColorMap' },
-      { key: 'sheenRoughnessMap', label: 'sheenRoughnessMap' }, { key: 'iridescenceMap', label: 'iridescenceMap' },
-      { key: 'iridescenceThicknessMap', label: 'iridescenceThicknessMap' }, { key: 'anisotropyMap', label: 'anisotropyMap' },
+      { key: 'clearcoatMap', label: 'clearcoatMap' },
+      { key: 'clearcoatRoughnessMap', label: 'clearcoatRoughnessMap' },
+      { key: 'clearcoatNormalMap', label: 'clearcoatNormalMap' },
+      { key: 'transmissionMap', label: 'transmissionMap' },
+      { key: 'thicknessMap', label: 'thicknessMap' },
+      { key: 'specularIntensityMap', label: 'specularIntensityMap' },
+      { key: 'specularColorMap', label: 'specularColorMap' },
+      { key: 'sheenColorMap', label: 'sheenColorMap' },
+      { key: 'sheenRoughnessMap', label: 'sheenRoughnessMap' },
+      { key: 'iridescenceMap', label: 'iridescenceMap' },
+      { key: 'iridescenceThicknessMap', label: 'iridescenceThicknessMap' },
+      { key: 'anisotropyMap', label: 'anisotropyMap' },
     );
   }
   return [...COMMON_TEXTURES, ...extra];
@@ -303,18 +441,26 @@ const setVec2 = (key: string, index: 0 | 1, value: number): void => {
 const evNum = (key: string, ev: Event): void => setNum(key, (ev.target as HTMLInputElement).valueAsNumber);
 const evStr = (key: string, ev: Event): void => setStr(key, (ev.target as HTMLInputElement | HTMLSelectElement).value);
 const evBool = (key: string, ev: Event): void => setBool(key, (ev.target as HTMLInputElement).checked);
-const evVec2 = (key: string, index: 0 | 1, ev: Event): void => setVec2(key, index, (ev.target as HTMLInputElement).valueAsNumber);
+const evVec2 = (key: string, index: 0 | 1, ev: Event): void =>
+  setVec2(key, index, (ev.target as HTMLInputElement).valueAsNumber);
 
 // ---- 贴图槽（上传走 dev middleware） ----
 const uploading = ref<string | null>(null);
 let alive = true;
 let generation = 0;
 const requests = new Map<string, number>();
-watch(() => props.targetKey, () => {
-  generation += 1; requests.clear(); uploading.value = null;
-}, { flush: 'sync' });
+watch(
+  () => props.targetKey,
+  () => {
+    generation += 1;
+    requests.clear();
+    uploading.value = null;
+  },
+  { flush: 'sync' },
+);
 onBeforeUnmount(() => {
-  alive = false; generation += 1;
+  alive = false;
+  generation += 1;
 });
 
 const texUrl = (key: string): string => {
@@ -323,7 +469,9 @@ const texUrl = (key: string): string => {
 };
 const texName = (key: string): string => {
   const u = texUrl(key);
-  if (props.textures?.[key]) { return props.textures[key].label; }
+  if (props.textures?.[key]) {
+    return props.textures[key].label;
+  }
   return u ? (u.startsWith('data:') || u.startsWith('blob:') ? '已设置图片' : (u.split('/').pop() ?? u)) : '未设置';
 };
 const hasSecondUv = (key: string): boolean => key === 'aoMap' || key === 'lightMap';
@@ -349,7 +497,8 @@ const uploadTexture = async (key: string, file: File): Promise<void> => {
   const epoch = generation;
   const request = (requests.get(key) ?? 0) + 1;
   requests.set(key, request);
-  const current = (): boolean => alive && epoch === generation && target === props.targetKey && requests.get(key) === request;
+  const current = (): boolean =>
+    alive && epoch === generation && target === props.targetKey && requests.get(key) === request;
   try {
     if (window.__scene3dOffline) {
       if (!/\.(png|jpe?g|webp|avif)$/i.test(file.name)) {
@@ -403,16 +552,10 @@ const clearTexture = (key: string): void => {
 <template>
   <div class="mp">
     <!-- 参数分组（基础/Standard 或 Lambert/Physical 进阶，折叠） -->
-    <div
-      v-for="g in matGroups"
-      :key="g.key"
-      class="pp__grp"
-    >
-      <button
-        class="pp__grp-t"
-        @click="toggleGroup(g.key, g.defaultOpen)"
-      >
-        <span class="pp__grp-chev">{{ isGroupOpen(g.key, g.defaultOpen) ? '▾' : '▸' }}</span>{{ g.label }}
+    <div v-for="g in matGroups" :key="g.key" class="pp__grp">
+      <button class="pp__grp-t" @click="toggleGroup(g.key, g.defaultOpen)">
+        <span class="pp__grp-chev">{{ isGroupOpen(g.key, g.defaultOpen) ? '▾' : '▸' }}</span
+        >{{ g.label }}
       </button>
       <template v-if="isGroupOpen(g.key, g.defaultOpen)">
         <p v-if="g.key === 'common'" class="ed-label">不透明度越低越透明，需启用透明混合。</p>
@@ -428,44 +571,42 @@ const clearTexture = (key: string): void => {
         >
           <span class="ed-label">{{ p.label }}</span>
           <template v-if="p.kind === 'color'">
-            <ColorInput :key="targetKey + ':' + p.key" :label="p.label" :model-value="strVal(p.key)" @update:model-value="setStr(p.key, $event)" @begin="emit('colorBegin')" @end="emit('colorEnd')" />
+            <ColorInput
+              :key="targetKey + ':' + p.key"
+              :label="p.label"
+              :model-value="strVal(p.key)"
+              @update:model-value="setStr(p.key, $event)"
+              @begin="emit('colorBegin')"
+              @end="emit('colorEnd')"
+            />
           </template>
           <template v-else-if="p.kind === 'check'">
-            <input
-              type="checkbox"
-              :checked="boolVal(p.key)"
-              @change="evBool(p.key, $event)"
-            >
+            <input type="checkbox" :checked="boolVal(p.key)" @change="evBool(p.key, $event)" />
           </template>
           <template v-else-if="p.kind === 'select'">
-            <select
-              :value="strVal(p.key)"
-              @change="evStr(p.key, $event)"
-            >
-              <option
-                v-for="o in p.options"
-                :key="o"
-                :value="o"
-              >
+            <select :value="strVal(p.key)" @change="evStr(p.key, $event)">
+              <option v-for="o in p.options" :key="o" :value="o">
                 {{ o }}
               </option>
             </select>
           </template>
           <template v-else-if="p.kind === 'vec2'">
-            <input v-number-display="vecVal(p.key)[0]"
+            <input
+              v-number-display="vecVal(p.key)[0]"
               class="pp__num"
               type="number"
               :step="p.step"
               :value="vecVal(p.key)[0]"
               @input="evVec2(p.key, 0, $event)"
-            >
-            <input v-number-display="vecVal(p.key)[1]"
+            />
+            <input
+              v-number-display="vecVal(p.key)[1]"
               class="pp__num"
               type="number"
               :step="p.step"
               :value="vecVal(p.key)[1]"
               @input="evVec2(p.key, 1, $event)"
-            >
+            />
           </template>
           <template v-else-if="p.kind === 'range'">
             <input
@@ -476,8 +617,9 @@ const clearTexture = (key: string): void => {
               :step="p.step"
               :value="numVal(p.key)"
               @input="evNum(p.key, $event)"
-            >
-            <input v-number-display="numVal(p.key)"
+            />
+            <input
+              v-number-display="numVal(p.key)"
               class="pp__num"
               type="number"
               :min="p.min"
@@ -485,10 +627,11 @@ const clearTexture = (key: string): void => {
               :step="p.step"
               :value="numVal(p.key)"
               @input="evNum(p.key, $event)"
-            >
+            />
           </template>
           <template v-else>
-            <input v-number-display="numVal(p.key)"
+            <input
+              v-number-display="numVal(p.key)"
               class="pp__num"
               type="number"
               :min="p.min"
@@ -496,52 +639,31 @@ const clearTexture = (key: string): void => {
               :step="p.step"
               :value="numVal(p.key)"
               @input="evNum(p.key, $event)"
-            >
+            />
           </template>
           <small v-if="disabledReason(p.key)" class="ed-label mp__reason">{{ disabledReason(p.key) }}</small>
         </fieldset>
-        <div
-          v-if="g.key === 'basic' && showTransmissionHint"
-          class="pp__hint"
-        >
-          透射材质应保持 opacity=1
-        </div>
+        <div v-if="g.key === 'basic' && showTransmissionHint" class="pp__hint">透射材质应保持 opacity=1</div>
       </template>
     </div>
 
     <!-- 贴图槽区（按类型显隐；上传走 dev middleware） -->
     <div class="pp__grp">
-      <button
-        class="pp__grp-t"
-        @click="toggleGroup('textures')"
-      >
-        <span class="pp__grp-chev">{{ isGroupOpen('textures') ? '▾' : '▸' }}</span>贴图
+      <button class="pp__grp-t" @click="toggleGroup('textures')">
+        <span class="pp__grp-chev">{{ isGroupOpen('textures') ? '▾' : '▸' }}</span
+        >贴图
       </button>
       <template v-if="isGroupOpen('textures')">
-        <div
-          v-for="s in textureSlots"
-          :key="s.key"
-          class="ed-row pp__tex"
-        >
+        <div v-for="s in textureSlots" :key="s.key" class="ed-row pp__tex">
           <span class="ed-label">{{ s.label }}</span>
           <span class="pp__texname">{{ texName(s.key) }}</span>
-          <button
-            class="ed-btn pp__mini"
-            @click="pickTexture(s.key)"
-          >
+          <button class="ed-btn pp__mini" @click="pickTexture(s.key)">
             {{ uploading === s.key ? '上传中…' : '选择' }}
           </button>
-          <button
-            v-if="texUrl(s.key) || textures?.[s.key]"
-            class="ed-btn pp__mini"
-            @click="clearTexture(s.key)"
-          >
+          <button v-if="texUrl(s.key) || textures?.[s.key]" class="ed-btn pp__mini" @click="clearTexture(s.key)">
             清除
           </button>
-          <span
-            v-if="hasSecondUv(s.key)"
-            class="pp__hint-inline"
-          >需 UV1</span>
+          <span v-if="hasSecondUv(s.key)" class="pp__hint-inline">需 UV1</span>
         </div>
       </template>
     </div>
@@ -549,9 +671,20 @@ const clearTexture = (key: string): void => {
 </template>
 
 <style scoped>
-.mp__param { border: 0; padding: 0; margin-top: 0; margin-inline: 0; min-width: 0; flex-wrap: wrap; }
-.mp__param:disabled > :not(.mp__reason) { opacity: 0.55; }
-.mp__reason { flex-basis: 100%; }
+.mp__param {
+  border: 0;
+  padding: 0;
+  margin-top: 0;
+  margin-inline: 0;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.mp__param:disabled > :not(.mp__reason) {
+  opacity: 0.55;
+}
+.mp__reason {
+  flex-basis: 100%;
+}
 
 .mp {
   display: block;

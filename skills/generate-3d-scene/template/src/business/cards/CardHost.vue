@@ -6,11 +6,22 @@ import { cards } from './index';
 const props = defineProps<{ handle: SceneHandle }>();
 const states = shallowRef<CardState[]>([]);
 
-watch(() => props.handle, (handle, _, onCleanup) => {
-  const unsubscribe = handle.onCardState(next => { states.value = next; });
-  const unlink = handle.onDispose(() => { states.value = []; });
-  onCleanup(() => { unsubscribe(); unlink(); });
-}, { immediate: true });
+watch(
+  () => props.handle,
+  (handle, _, onCleanup) => {
+    const unsubscribe = handle.onCardState((next) => {
+      states.value = next;
+    });
+    const unlink = handle.onDispose(() => {
+      states.value = [];
+    });
+    onCleanup(() => {
+      unsubscribe();
+      unlink();
+    });
+  },
+  { immediate: true },
+);
 </script>
 
 <template>

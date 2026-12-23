@@ -1,0 +1,87 @@
+{
+  "version": 2,
+  "surfaces": {
+    "floor": {"roughness":0.73,"metalness":0},
+    "cap": {"roughness":0.65,"metalness":0.04},
+    "wall": {"roughness":0.82,"metalness":0},
+    "glass": {"roughness":0.31,"metalness":0,"opacity":0.21},
+    "wood": {"roughness":0.65,"metalness":0},
+    "fabric": {"roughness":0.94,"metalness":0},
+    "metal": {"roughness":0.52,"metalness":0.18},
+    "plant": {"roughness":0.76,"metalness":0},
+    "lamp": {"roughness":0.79,"metalness":0},
+    "rug": {"roughness":0.98,"metalness":0}
+  },
+  "wallCut": { "day": "#b9b2a6", "night": "#a49b8f" },
+  "contact": {"day":0.32,"night":0.55,"baseline":0},
+  "localLight": {"color":"#ffb35d","distance":6,"decay":1.65},
+  "roles": [
+    "floor",
+    "cap",
+    "wall",
+    "glass",
+    "wood",
+    "fabric",
+    "metal",
+    "plant",
+    "lamp",
+    "rug"
+  ],
+  "aliases": {
+    "seat": "fabric",
+    "back": "wood",
+    "legs": "metal",
+    "leaf": "wood",
+    "frame": "metal",
+    "handle": "metal"
+  },
+  "shadow": {
+    "high": 2048,
+    "standard": 1024
+  },
+  "camera": {
+    "fov": 12,
+    "padding": 0.065,
+    "direction": [
+      0.54,
+      1.04,
+      1
+    ]
+  },
+  "baseline": {
+    "background": "#eef0f3",
+    "hemi": 0,
+    "sun": 2.2,
+    "exposure": 1,
+    "palette": "dedbd4 d1cfc7 eeece7 b5c3c7 d2c3ad c2bdb5 767d80 91a08a ffffff b4ada1",
+    "key": "#ffffff",
+    "sky": "#ffffff",
+    "ground": "#ffffff",
+    "env": 0.6,
+    "stage": "#e3e6eb"
+  },
+  "day": {
+    "background": "#edece7",
+    "hemi": 1.38,
+    "sun": 2.32,
+    "exposure": 1.03,
+    "palette": "eeeae2 285081 f7f4ec abc6cd ddc8a8 dad8d0 475663 7f9078 fff7db b4b4aa",
+    "key": "#ffedd1",
+    "sky": "#fffbf1",
+    "ground": "#cfc9c4",
+    "env": 0.3,
+    "stage": "#e9e6df"
+  },
+  "night": {
+    "background": "#182337",
+    "hemi": 0.69,
+    "sun": 0.62,
+    "exposure": 1.04,
+    "palette": "cccfda 6c91ba e2e2de 577085 d1af89 b9b7b5 29394b 60765f ffdca1 929598",
+    "key": "#92baff",
+    "sky": "#98b6ff",
+    "ground": "#48466b",
+    "env": 0.08,
+    "stage": "#43516a"
+  }
+}

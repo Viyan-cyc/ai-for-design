@@ -16,8 +16,11 @@ import type { AssetEngine } from './scene/index';
 import type { RenderLoop } from './scene/index';
 import { getLoadBadgeState } from './scene/index';
 import {
-  registerExampleHandler, registerTreeHandler,
-  registerCarHandler, registerWorkerHandler, registerRackHandler,
+  registerExampleHandler,
+  registerTreeHandler,
+  registerCarHandler,
+  registerWorkerHandler,
+  registerRackHandler,
 } from './components/objects/index';
 
 /** 注册上下文（装配期可用引擎；与 createScene options.profile 同构） */
@@ -68,11 +71,9 @@ export const registerBusinessFactories = (ctx: BusinessRegistrarContext): void =
       register(ctx);
     }
   }
-  const unregistered = Object.keys(BUSINESS_REGISTRARS)
-    .filter((type) => !ctx.sceneEngine.hasFactory(type));
+  const unregistered = Object.keys(BUSINESS_REGISTRARS).filter((type) => !ctx.sceneEngine.hasFactory(type));
   if (unregistered.length > 0) {
     const msg = `[scene-profile] 以下业务分组声明了注册实现，但执行后引擎未登记工厂（空实现或注册错名）：${unregistered.join(', ')}`;
     throw new Error(msg);
   }
 };
-

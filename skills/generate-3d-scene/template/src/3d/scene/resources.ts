@@ -24,8 +24,7 @@ export type ResourceOwnership = 'exclusive' | 'shared' | 'cache';
 export type OwnedResource = THREE.BufferGeometry | THREE.Material | THREE.Texture;
 
 interface ResourceEntry {
-
-  /** 引用此资源的节点 id 集合 */
+  // 引用此资源的节点 id 集合
   owners: Set<string>;
 
   ownership: ResourceOwnership;
@@ -36,7 +35,6 @@ interface ResourceEntry {
  * 节点级 acquire 去重（同节点同资源不重复计数）；release 空引用后按层级结算。
  */
 export class ResourceScope {
-
   private entries = new Map<OwnedResource, ResourceEntry>();
 
   private disposables = new Set<() => void>();

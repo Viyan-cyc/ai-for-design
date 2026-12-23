@@ -13,9 +13,7 @@
  */
 import type * as THREE from 'three';
 import type { SceneHandle } from '../3d/scene/createScene';
-import type {
-  CardSpec, SceneData, SceneNode, TreeSceneFragment,
-} from '../3d/scene/types';
+import type { CardSpec, SceneData, SceneNode, TreeSceneFragment } from '../3d/scene/types';
 import { RESERVED_KEYS } from '../3d/scene/types';
 
 /** 编辑器快照（撤销栈元素：全量 serialize，v3 零转换） */
@@ -25,8 +23,7 @@ interface Snapshot {
 }
 
 export interface EditorState {
-
-  /** 选中物体 id 列表（有序，末位=基准） */
+  // 选中物体 id 列表（有序，末位=基准）
   selection: string[];
   selectedSurface: string | null;
 
@@ -55,8 +52,14 @@ export class Bridge {
   private surface: string | null = null;
 
   selectSurface(id: string): void {
-    if (!this.handle.surfaces?.list().some(item => item.id === id)) return;
-    this.endLiveEdit(); this.selection = []; this.slot = null; this.surface = id; this.emit();
+    if (!this.handle.surfaces?.list().some((item) => item.id === id)) {
+      return;
+    }
+    this.endLiveEdit();
+    this.selection = [];
+    this.slot = null;
+    this.surface = id;
+    this.emit();
   }
 
   private undoStack: Snapshot[] = [];
@@ -137,6 +140,25 @@ export class Bridge {
     this.lastLiveLabel = null;
   }
 
+  getEditCapabilities(ids = this.selectedIds) {
+    const engine = this.handle.internals.sceneEngine;
+    const policies = ids.map((id) => engine.editPolicy(id));
+    const protectedNode = policies.some(Boolean);
+    const fixed =
+      ids.some((id) => this.isLocked(id)) ||
+      policies.includes('fixed') ||
+      (this.handle.viewMode === 'map' && policies.includes('root')) ||
+      (protectedNode && (ids.length > 1 || Boolean(this.selectedSlot)));
+    const material = !protectedNode || (ids.length === 1 && engine.listSubMeshes(ids[0]!).length > 0);
+    return {
+      material,
+      protectedNode,
+      fixed,
+      // Constrain the gizmo and numeric fields together.
+      planar: protectedNode && !fixed,
+    };
+  }
+
   isLocked(id: string): boolean {
     const se = this.handle.internals.sceneEngine;
     const visited = new Set<string>();
@@ -154,10 +176,10 @@ export class Bridge {
   nextObjectId(prefix: string): string {
     const used = new Set(this.handle.internals.sceneEngine.getAllIds());
     let index = 1;
-    while (used.has(`${prefix }_${ String(index).padStart(3, '0')}`)) {
+    while (used.has(`${prefix}_${String(index).padStart(3, '0')}`)) {
       index += 1;
     }
-    return `${prefix }_${ String(index).padStart(3, '0')}`;
+    return `${prefix}_${String(index).padStart(3, '0')}`;
   }
 
   // ---- 选中 ----
@@ -174,9 +196,7 @@ export class Bridge {
       }
       this.selection = [id];
     } else {
-      this.selection = this.selection.includes(id)
-        ? this.selection.filter((s) => s !== id)
-        : [...this.selection, id];
+      this.selection = this.selection.includes(id) ? this.selection.filter((s) => s !== id) : [...this.selection, id];
     }
     this.emit();
   }
@@ -253,7 +273,9 @@ export class Bridge {
    */
   commitLive(label: string, apply: () => void): void {
     const now = performance.now();
-    if (this.lastLiveLabel !== null && this.lastLiveLabel !== label) this.endLiveEdit();
+    if (this.lastLiveLabel !== null && this.lastLiveLabel !== label) {
+      this.endLiveEdit();
+    }
     const sameSession = this.lastLiveLabel === label && (this.explicitLiveEdit || now - this.lastLiveTime < 1000);
     this.lastLiveLabel = label;
     this.lastLiveTime = now;
@@ -327,10 +349,10 @@ export class Bridge {
     // upsert 差量（P3-R4 + P3-RR2）：快照是完整状态——**引擎当前有值而快照缺省**
     // 的字段必须显式恢复默认（否则撤销"新增 transform/params"残留）；**两侧均缺省**
     // 的字段不带（undefined→强转默认会让 paramsEqual 判变、未变 legacy 节点被重建）。
-    const {
-      remove: _drop, __visuals: _vis, __materialLib: _lib, ...reserved
-    } = data;
-    void _drop; void _vis; void _lib;
+    const { remove: _drop, __visuals: _vis, __materialLib: _lib, ...reserved } = data;
+    void _drop;
+    void _vis;
+    void _lib;
     const frag: TreeSceneFragment = { ...reserved };
     for (const [type, nodes] of groups) {
       frag[type] = nodes.map((n) => {
@@ -387,6 +409,9 @@ export class Bridge {
    */
   removeObjects(ids: string[]): void {
     const se = this.handle.internals.sceneEngine;
+    if (this.getEditCapabilities(ids).protectedNode) {
+      return;
+    }
     const del = ids.filter((id) => !this.isLocked(id));
     if (del.length === 0) {
       return;
@@ -405,6 +430,9 @@ export class Bridge {
    * 替换——其他节点的视觉层/材质库引用不被复制操作清掉（F06）。
    */
   duplicateObject(anchorId: string): string | null {
+    if (this.getEditCapabilities([...this.selectedIds, anchorId]).protectedNode) {
+      return null;
+    }
     const se = this.handle.internals.sceneEngine;
     const node = se.getNode(anchorId);
     const type = se.getNodeType(anchorId);
@@ -416,7 +444,9 @@ export class Bridge {
     const basePos = node.position ?? [0, 0, 0];
     const vis = se.getVisual(anchorId);
     this.commit('复制', () => {
-      const frag: TreeSceneFragment = { [type]: [{ ...node, id: newId, position: [basePos[0] + 1, basePos[1], basePos[2]] }] };
+      const frag: TreeSceneFragment = {
+        [type]: [{ ...node, id: newId, position: [basePos[0] + 1, basePos[1], basePos[2]] }],
+      };
       this.handle.update(frag);
       if (vis) {
         const { locked: _drop, ...visCopy } = vis;

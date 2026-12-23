@@ -29,9 +29,16 @@ export class RendererEngine {
   private shadowProgramsDirty = false;
   readonly initialOptions: { antialias: boolean; logarithmicDepthBuffer: boolean };
 
-  constructor(canvas: HTMLCanvasElement, config: RendererConfig, private external?: { context: WebGL2RenderingContext; resize: (ratio: number) => void }) {
+  constructor(
+    canvas: HTMLCanvasElement,
+    config: RendererConfig,
+    private external?: { context: WebGL2RenderingContext; resize: (ratio: number) => void },
+  ) {
     this.config = normalizeRenderer(config);
-    this.initialOptions = { antialias: this.config.antialias!, logarithmicDepthBuffer: this.config.logarithmicDepthBuffer! };
+    this.initialOptions = {
+      antialias: this.config.antialias!,
+      logarithmicDepthBuffer: this.config.logarithmicDepthBuffer!,
+    };
     this.renderer = new THREE.WebGLRenderer({
       canvas,
       ...(external ? { context: external.context } : {}),
@@ -39,7 +46,9 @@ export class RendererEngine {
       alpha: true,
       powerPreference: 'default',
     });
-    if (external) this.renderer.autoClear = false;
+    if (external) {
+      this.renderer.autoClear = false;
+    }
     this.renderer.toneMapping = toneMappingMap[config.toneMapping] ?? THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = config.exposure;
     this.renderer.shadowMap.enabled = config.shadowMapEnabled;
@@ -75,7 +84,9 @@ export class RendererEngine {
   }
 
   setShadowMapType(type: RendererConfig['shadowMap']): void {
-    if (this.renderer.shadowMap.type !== (shadowMapMap[type] ?? THREE.PCFShadowMap)) this.shadowProgramsDirty = true;
+    if (this.renderer.shadowMap.type !== (shadowMapMap[type] ?? THREE.PCFShadowMap)) {
+      this.shadowProgramsDirty = true;
+    }
     this.renderer.shadowMap.type = shadowMapMap[type] ?? THREE.PCFShadowMap;
     this.config.shadowMap = type;
     // shadowMap 类型变更需重编译材质着色器
@@ -83,7 +94,9 @@ export class RendererEngine {
   }
 
   setShadowMapEnabled(enabled: boolean): void {
-    if (this.renderer.shadowMap.enabled !== enabled) this.shadowProgramsDirty = true;
+    if (this.renderer.shadowMap.enabled !== enabled) {
+      this.shadowProgramsDirty = true;
+    }
     this.renderer.shadowMap.enabled = enabled;
     this.config.shadowMapEnabled = enabled;
     this.renderer.shadowMap.needsUpdate = true;
@@ -114,12 +127,17 @@ export class RendererEngine {
     // shadow map alone leaves cached material programs using the old sampler type.
     if (this.shadowProgramsDirty) {
       const materials = new Set<THREE.Material>();
-      scene.traverse(object => {
+      scene.traverse((object) => {
         const material = (object as THREE.Mesh).material;
-        if (Array.isArray(material)) material.forEach(item => materials.add(item));
-        else if (material) materials.add(material);
+        if (Array.isArray(material)) {
+          material.forEach((item) => materials.add(item));
+        } else if (material) {
+          materials.add(material);
+        }
       });
-      materials.forEach(material => { material.needsUpdate = true; });
+      materials.forEach((material) => {
+        material.needsUpdate = true;
+      });
       this.shadowProgramsDirty = false;
     }
     this.renderer.render(scene, camera);

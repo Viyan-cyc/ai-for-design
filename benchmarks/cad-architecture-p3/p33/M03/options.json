@@ -1,0 +1,93 @@
+{
+  "id": "M03",
+  "version": 1,
+  "wallWidth": 0.2,
+  "levels": [
+    {
+      "id": "L1",
+      "name": "1 层",
+      "height": 3,
+      "elevation": 0
+    },
+    {
+      "id": "L2",
+      "name": "2 层",
+      "height": 3,
+      "elevation": 3
+    }
+  ],
+  "layerMap": {
+    "L1-WALL": "wall",
+    "L1-FLOOR": "boundary",
+    "L1-DOOR": "door",
+    "L1-WINDOW": "window",
+    "L2-WALL": "wall",
+    "L2-FLOOR": "boundary",
+    "L2-FRONT-WINDOW": "window",
+    "L2-WINDOW": "window"
+  },
+  "heightDefaults": {
+    "wall": 3,
+    "door": 2.1,
+    "window": 1.2,
+    "sill": 0.9
+  },
+  "frames": {
+    "L1-WALL": {
+      "levelId": "L1",
+      "origin": [
+        0,
+        0
+      ]
+    },
+    "L1-FLOOR": {
+      "levelId": "L1",
+      "origin": [
+        0,
+        0
+      ]
+    },
+    "L1-DOOR": {
+      "levelId": "L1",
+      "origin": [
+        0,
+        0
+      ]
+    },
+    "L1-WINDOW": {
+      "levelId": "L1",
+      "origin": [
+        0,
+        0
+      ]
+    },
+    "L2-WALL": {
+      "levelId": "L2",
+      "origin": [
+        8,
+        0
+      ]
+    },
+    "L2-FLOOR": {
+      "levelId": "L2",
+      "origin": [
+        8,
+        0
+      ]
+    },
+    "L2-FRONT-WINDOW": {
+      "levelId": "L2",
+      "origin": [
+        8,
+        0
+      ]
+    },
+    "L2-WINDOW": {
+      "levelId": "L2",
+      "origin": [
+        8,
+        0
+      ]
+    }
+  }
+}

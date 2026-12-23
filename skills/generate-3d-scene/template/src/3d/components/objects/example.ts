@@ -1,4 +1,5 @@
 import { stateMaterials } from '../../materials/appearance';
+
 /**
  * handlers/example — 示例业务 handler（演示 + 二开参照，P3.1 迁移到 typed definition）
  *
@@ -55,7 +56,9 @@ export const registerExampleHandler = (
   const resolveAssetUrl = makeAssetUrlResolver(assetEngine);
 
   /** typed definition（P3.1）：create = 共享构建器；update = 状态/spin 原地重放 */
-  const makeDefinition = (type: string): {
+  const makeDefinition = (
+    type: string,
+  ): {
     create: (node: SceneNode) => THREE.Object3D;
     update: (obj: THREE.Object3D, next: SceneNode, previous: SceneNode) => 'updated' | 'rebuild';
     dispose: (obj: THREE.Object3D) => void;
@@ -131,8 +134,15 @@ export const registerExampleHandler = (
   let unsubFrame: (() => void) | null = null;
   const syncAnimation = (): void => {
     if (spinners.size && !unsubFrame) {
-      unsubFrame = onFrame(delta => spinners.forEach(blades => { blades.rotation.y += delta * 1.2; }));
-    } else if (!spinners.size && unsubFrame) { unsubFrame(); unsubFrame = null; }
+      unsubFrame = onFrame((delta) =>
+        spinners.forEach((blades) => {
+          blades.rotation.y += delta * 1.2;
+        }),
+      );
+    } else if (!spinners.size && unsubFrame) {
+      unsubFrame();
+      unsubFrame = null;
+    }
   };
   const syncUpdated = sceneEngine.subscribeNodeEvent('updated', syncAnimation);
   const syncRemoved = sceneEngine.subscribeNodeEvent('removed', syncAnimation);

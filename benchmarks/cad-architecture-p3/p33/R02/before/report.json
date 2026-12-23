@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "status": "needs-confirmation",
+  "toolVersion": "0.3.0-dev",
+  "inputSha256": "c4684b54f728b605dfb37662ff192589f6db323998b8364b0a0d874de8cb4241",
+  "optionsSha256": "5e16c8ef32b6d329ce4f8f947f81b24fed215fcd266b3df27a2b9ba9539bd1d8",
+  "unit": "mm",
+  "transforms": {},
+  "issues": [
+    {
+      "code": "UNKNOWN_LAYER",
+      "severity": "blocking",
+      "refs": [
+        "A8"
+      ],
+      "reason": "未确认图层 SWING",
+      "action": "明确映射或排除"
+    }
+  ],
+  "assumptions": [],
+  "entities": {
+    "total": 11,
+    "ignored": 0,
+    "used": 10,
+    "unresolved": 1
+  }
+}

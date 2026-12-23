@@ -8,11 +8,7 @@ import type { ControlsConfig } from '../scene/types';
 export class ControlsEngine {
   readonly controls: OrbitControls;
 
-  constructor(
-    camera: THREE.Camera,
-    domElement: HTMLElement,
-    config: ControlsConfig,
-  ) {
+  constructor(camera: THREE.Camera, domElement: HTMLElement, config: ControlsConfig) {
     this.controls = new OrbitControls(camera, domElement);
     this.controls.target.set(...config.target);
     this.controls.enableDamping = config.enableDamping ?? true;
@@ -86,10 +82,14 @@ export class ControlsEngine {
       // 关闭瞬间若正处于惯性滑行，清空剩余速度——否则下一帧走无阻尼分支
       // 会把残余 sphericalDelta 全额一次性应用，表现为「关了阻尼反而猛跳一下」
       if (this.controls.enableDamping && !patch.enableDamping) {
-        (this.controls as unknown as { _sphericalDelta: { set: (a: number, b: number, c: number) => void } })
-          ._sphericalDelta.set(0, 0, 0);
-        (this.controls as unknown as { _panOffset: { set: (a: number, b: number, c: number) => void } })
-          ._panOffset.set(0, 0, 0);
+        (
+          this.controls as unknown as { _sphericalDelta: { set: (a: number, b: number, c: number) => void } }
+        )._sphericalDelta.set(0, 0, 0);
+        (this.controls as unknown as { _panOffset: { set: (a: number, b: number, c: number) => void } })._panOffset.set(
+          0,
+          0,
+          0,
+        );
       }
       this.controls.enableDamping = patch.enableDamping;
     }

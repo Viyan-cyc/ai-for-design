@@ -1,4 +1,5 @@
 import { texturePreviews, type TexturePreviews } from './material-preview';
+
 /**
  * edit/MaterialLibService — 材质库服务
  *
@@ -13,11 +14,14 @@ import { texturePreviews, type TexturePreviews } from './material-preview';
  * 材质实例化统一走 core 的 createMaterialFromSpec（本服务不 import core 内部文件——铁律 2）。
  */
 import type * as THREE from 'three';
-import type {
-  SceneHandle, MaterialLibEntry, MaterialSpec, VisualOverride,
-} from '../3d/scene/index';
+import type { SceneHandle, MaterialLibEntry, MaterialSpec, VisualOverride } from '../3d/scene/index';
 import {
-  createMaterialFromSpec, applyMaterialScalars, applyMaterialTextures, NON_MATERIAL_VISUAL_KEYS, findBySlotKey, readMaterialSpec,
+  createMaterialFromSpec,
+  applyMaterialScalars,
+  applyMaterialTextures,
+  NON_MATERIAL_VISUAL_KEYS,
+  findBySlotKey,
+  readMaterialSpec,
 } from '../3d/scene/index';
 import type { Bridge } from './Bridge';
 import { showEditorMessage } from './message';
@@ -27,25 +31,40 @@ const SEED_MATERIALS: Record<string, MaterialLibEntry> = {
   glass: {
     name: '玻璃',
     spec: {
-      type: 'MeshPhysicalMaterial', transmission: 1, ior: 1.5, roughness: 0.05, thickness: 0.5,
+      type: 'MeshPhysicalMaterial',
+      transmission: 1,
+      ior: 1.5,
+      roughness: 0.05,
+      thickness: 0.5,
     },
   },
   carpaint: {
     name: '车漆',
     spec: {
-      type: 'MeshPhysicalMaterial', clearcoat: 1, clearcoatRoughness: 0.1, metalness: 0.7, roughness: 0.35,
+      type: 'MeshPhysicalMaterial',
+      clearcoat: 1,
+      clearcoatRoughness: 0.1,
+      metalness: 0.7,
+      roughness: 0.35,
     },
   },
   brushed_metal: {
     name: '拉丝金属',
     spec: {
-      type: 'MeshPhysicalMaterial', metalness: 1, roughness: 0.35, anisotropy: 1,
+      type: 'MeshPhysicalMaterial',
+      metalness: 1,
+      roughness: 0.35,
+      anisotropy: 1,
     },
   },
   velvet: {
     name: '绒布',
     spec: {
-      type: 'MeshPhysicalMaterial', sheen: 1, sheenRoughness: 0.5, roughness: 1, metalness: 0,
+      type: 'MeshPhysicalMaterial',
+      sheen: 1,
+      sheenRoughness: 0.5,
+      roughness: 1,
+      metalness: 0,
     },
   },
 };
@@ -88,14 +107,19 @@ export const keepNonMaterial = (v: VisualOverride | null): VisualOverride => {
 
 /** 三种可编辑材质类型判定（GLB 自带材质可能超出此集，回退 Standard） */
 const EDITABLE_TYPES: ReadonlyArray<MaterialSpec['type']> = [
-  'MeshLambertMaterial', 'MeshStandardMaterial', 'MeshPhysicalMaterial',
+  'MeshLambertMaterial',
+  'MeshStandardMaterial',
+  'MeshPhysicalMaterial',
 ];
 
 /**
  * 材质类型种子：物体无内联视觉时，从首个 mesh 的活材质取类型名。
  * 面板用——GLB 是 Standard 就显示 Standard，避免默认显示 Standard 与实际不符时一动滑杆触发跨类型重建。
  */
-export const seedMaterialType = (obj: THREE.Object3D | null, fallback: MaterialSpec['type'] = 'MeshStandardMaterial'): MaterialSpec['type'] => {
+export const seedMaterialType = (
+  obj: THREE.Object3D | null,
+  fallback: MaterialSpec['type'] = 'MeshStandardMaterial',
+): MaterialSpec['type'] => {
   if (!obj) {
     return fallback;
   }
@@ -103,13 +127,11 @@ export const seedMaterialType = (obj: THREE.Object3D | null, fallback: MaterialS
   obj.traverse((child) => {
     const mesh = child as THREE.Mesh;
     if (!found && mesh.isMesh) {
-      found = Array.isArray(mesh.material) ? mesh.material[0] ?? null : mesh.material;
+      found = Array.isArray(mesh.material) ? (mesh.material[0] ?? null) : mesh.material;
     }
   });
   const type = found ? (found as THREE.Material).type : null;
-  return type && (EDITABLE_TYPES as ReadonlyArray<string>).includes(type)
-    ? (type as MaterialSpec['type'])
-    : fallback;
+  return type && (EDITABLE_TYPES as ReadonlyArray<string>).includes(type) ? (type as MaterialSpec['type']) : fallback;
 };
 
 export class MaterialLibService {
@@ -123,15 +145,21 @@ export class MaterialLibService {
 
   private unsub: () => void;
 
-  constructor(private handle: SceneHandle, private bridge: Bridge) {
+  constructor(
+    private handle: SceneHandle,
+    private bridge: Bridge,
+  ) {
     this.unsub = this.bridge.onState(() => this.syncAll());
   }
 
   // ---- 读取 ----
 
   listEntries(): Array<{ id: string; name: string; spec: MaterialSpec }> {
-    return Object.entries(this.handle.internals.sceneEngine.getAllMaterialLib())
-      .map(([id, e]) => ({ id, name: e.name, spec: e.spec }));
+    return Object.entries(this.handle.internals.sceneEngine.getAllMaterialLib()).map(([id, e]) => ({
+      id,
+      name: e.name,
+      spec: e.spec,
+    }));
   }
 
   getEntry(id: string): MaterialLibEntry | null {
@@ -148,20 +176,25 @@ export class MaterialLibService {
     const se = this.handle.internals.sceneEngine;
     return se.getAllIds().filter((id) => {
       const visual = se.getVisual(id);
-      return visual?.libraryRef === matId
-        || Object.values(visual?.slots ?? {}).some((slot) => slot.libraryRef === matId);
+      return (
+        visual?.libraryRef === matId || Object.values(visual?.slots ?? {}).some((slot) => slot.libraryRef === matId)
+      );
     });
   }
 
   texturePreview(nodeId?: string | null, slotKey?: string | null, matId?: string | null): TexturePreviews {
-    if (matId) { return texturePreviews(this.getInstance(matId)); }
+    if (matId) {
+      return texturePreviews(this.getInstance(matId));
+    }
     const root = nodeId ? this.handle.internals.sceneEngine.getObject(nodeId) : null;
     const target = root && slotKey ? findBySlotKey(root, slotKey) : root;
     let material: THREE.Material | null = null;
     target?.traverse((child) => {
-      if (material || !(child as THREE.Mesh).isMesh) { return; }
+      if (material || !(child as THREE.Mesh).isMesh) {
+        return;
+      }
       const value = (child as THREE.Mesh).material;
-      material = Array.isArray(value) ? value[0] ?? null : value;
+      material = Array.isArray(value) ? (value[0] ?? null) : value;
     });
     return texturePreviews(material);
   }
@@ -190,8 +223,11 @@ export class MaterialLibService {
     const se = this.handle.internals.sceneEngine;
     const visual = se.getVisual(nodeId) ?? {};
     const old = visual.slots?.[slotKey] ?? {};
-    const nonMaterial = Object.fromEntries(Object.entries(old)
-      .filter(([key]) => NON_MATERIAL_VISUAL_KEYS.has(key) && key !== 'libraryRef' && key !== 'materialType'));
+    const nonMaterial = Object.fromEntries(
+      Object.entries(old).filter(
+        ([key]) => NON_MATERIAL_VISUAL_KEYS.has(key) && key !== 'libraryRef' && key !== 'materialType',
+      ),
+    );
     se.replaceVisual(nodeId, { ...visual, slots: { ...visual.slots, [slotKey]: { ...nonMaterial, ...value } } });
   }
 
@@ -231,7 +267,7 @@ export class MaterialLibService {
     if (this.blocked(this.referencingNodes(id))) {
       return;
     }
-    this.bridge.commitLive(`${label }:${ id}`, () => {
+    this.bridge.commitLive(`${label}:${id}`, () => {
       const lib = { ...this.handle.internals.sceneEngine.getAllMaterialLib() };
       const entry = lib[id];
       if (!entry) {
@@ -280,9 +316,8 @@ export class MaterialLibService {
             slots[key] = { ...rest, ...specToInline(entry.spec) };
           }
         }
-        const next = cur?.libraryRef === id
-          ? { ...keepNonMaterial(cur), ...specToInline(entry.spec), slots }
-          : { ...cur, slots };
+        const next =
+          cur?.libraryRef === id ? { ...keepNonMaterial(cur), ...specToInline(entry.spec), slots } : { ...cur, slots };
         this.handle.internals.sceneEngine.replaceVisual(nid, next);
       }
     });
@@ -337,7 +372,11 @@ export class MaterialLibService {
       if (slotKey) {
         this.writeSlot(nodeId, slotKey, specToInline(spec));
       } else {
-        this.handle.internals.sceneEngine.replaceVisual(nodeId, { ...keepNonMaterial(cur), ...specToInline(spec), slots: cur?.slots });
+        this.handle.internals.sceneEngine.replaceVisual(nodeId, {
+          ...keepNonMaterial(cur),
+          ...specToInline(spec),
+          slots: cur?.slots,
+        });
       }
     });
   }
@@ -357,8 +396,11 @@ export class MaterialLibService {
       }
       for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
         for (const [key, value] of Object.entries(material)) {
-          if (value && (value as THREE.Texture).isTexture
-            && typeof (spec as unknown as Record<string, unknown>)[key] !== 'string') {
+          if (
+            value &&
+            (value as THREE.Texture).isTexture &&
+            typeof (spec as unknown as Record<string, unknown>)[key] !== 'string'
+          ) {
             unsupportedTexture = true;
           }
         }
@@ -471,8 +513,8 @@ export class MaterialLibService {
       }
       const existing = this.instances.get(id);
       const prev = this.applied.get(id);
-      const sameType = prev !== undefined
-        && (prev.type ?? 'MeshStandardMaterial') === (spec.type ?? 'MeshStandardMaterial');
+      const sameType =
+        prev !== undefined && (prev.type ?? 'MeshStandardMaterial') === (spec.type ?? 'MeshStandardMaterial');
       if (existing && sameType) {
         applyMaterialScalars(existing, spec);
         void applyMaterialTextures(existing, spec);

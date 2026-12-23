@@ -135,7 +135,7 @@ export const initProject = (target, opts = {}) => {
     const materials = readFileSync(materialsPath, 'utf8');
     const begin = materials.indexOf('export const stateMaterials:');
     const end = materials.indexOf('\n};', begin);
-    if (begin < 0 || end < 0) throw new Error('Template stateMaterials shape changed');
+    if (begin < 0 || end < 0 || begin !== materials.lastIndexOf('export const stateMaterials:')) throw new Error('Template stateMaterials shape changed');
     writeFileSync(materialsPath, materials.slice(0, begin) + 'export const stateMaterials: Record<string, Record<string, StateVisual>> = {};'
       + materials.slice(end + 3), 'utf8');
     // Only remove known files in this freshly copied template, never user source.
@@ -372,6 +372,7 @@ const USAGE = `用法: node init.mjs [target-dir] [选项]（省略目录时使�
   --assets referenced      只注入场景引用的资产（默认）
   --assets all             注入 skill 资产库全部模型
   --assets id1,id2         注入指定资产
+  --no-components          显式跳过组件库注入（默认）
   --with-components        注入 3d-components（vendor tgz + file: 依赖）
   --components-version <v> 多 tgz 时显式选择版本（含 v 的文件名须唯一匹配）
   --deps external          立即在工程外准备依赖
@@ -400,6 +401,8 @@ const parseArgs = (argv) => {
       opts.assetsRoot = next();
     } else if (a === '--assets') {
       opts.assets = next();
+    } else if (a === '--no-components') {
+      opts.withComponents = false;
     } else if (a === '--with-components') {
       opts.withComponents = true;
     } else if (a === '--components-version') {

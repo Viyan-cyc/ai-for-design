@@ -17,7 +17,7 @@ export interface ApplyResult {
   issues: DataIssue[];
 }
 export interface DataAdapter {
-  /** 接收外部输入并校验；批次未出现的设备不会被删除。 */
+  // 接收外部输入并校验；批次未出现的设备不会被删除。
   apply(records: readonly unknown[]): ApplyResult;
   dispose(): void;
 }

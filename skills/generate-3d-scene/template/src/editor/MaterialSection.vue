@@ -1,16 +1,13 @@
-<script setup lang="ts">
+<!--
+edit/MaterialSection — 属性面板「材质」分区（Spline 心智模型，M2 列表化）
 
-/**
- * edit/MaterialSection — 属性面板「材质」分区（Spline 心智模型，M2 列表化）
- *
- * 选**模型节点**：去重材质列表（Spline 语义：3 部件 3 种材质 = 3 行）+「全部换成…」；
- * 选**子网格**（树内点选/视口拾取，经 scene3d-select-slot 事件）：只显示它的 1 条。
- * 每行：缩略图 + 名称 + hover 复制/⊞；点行 = 开编辑材质面板（槽位或物体级）。
- * 仅呈现层——数据契约（slots 槽位层）/ MaterialLibService API 零改动。
- */
-import {
-  computed, nextTick, onBeforeUnmount, onMounted, ref, watch,
-} from 'vue';
+选**模型节点**：去重材质列表（Spline 语义：3 部件 3 种材质 = 3 行）+「全部换成…」；
+选**子网格**（树内点选/视口拾取，经 scene3d-select-slot 事件）：只显示它的 1 条。
+每行：缩略图 + 名称 + hover 复制/⊞；点行 = 开编辑材质面板（槽位或物体级）。
+仅呈现层——数据契约（slots 槽位层）/ MaterialLibService API 零改动。
+ -->
+<script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { MaterialSpec } from '../3d/scene/types';
 import type { MeshSpecEntry } from '../3d/scene/types';
 import { type MaterialLibService } from './MaterialLibService';
@@ -58,14 +55,22 @@ const refresh = (): void => {
   entryName.value = '无标题材质';
   refCount.value = 1;
 };
-watch(() => props.anchorId, () => {
-  focusSlot.value = null;
-  refresh();
-}, { immediate: true });
+watch(
+  () => props.anchorId,
+  () => {
+    focusSlot.value = null;
+    refresh();
+  },
+  { immediate: true },
+);
 onBeforeUnmount(props.bridge.onState(refresh));
-onBeforeUnmount(props.bridge.handle.internals.sceneEngine.subscribeNodeEvent('updated', (id) => {
-  if (id === props.anchorId) { refresh(); }
-}));
+onBeforeUnmount(
+  props.bridge.handle.internals.sceneEngine.subscribeNodeEvent('updated', (id) => {
+    if (id === props.anchorId) {
+      refresh();
+    }
+  }),
+);
 
 const isLinked = computed(() => matRef.value !== null);
 const displayName = computed(() => (isLinked.value ? entryName.value : '无标题材质'));
@@ -85,9 +90,9 @@ const focusedSlot = computed<MeshSpecEntry | null>(() => {
   return subMeshes.value.find((m) => m.key === f) ?? null;
 });
 
-const shownSlots = computed<MeshSpecEntry[]>(() => (focusSlot.value
-  ? subMeshes.value.filter((m) => m.key === focusSlot.value)
-  : subMeshes.value));
+const shownSlots = computed<MeshSpecEntry[]>(() =>
+  focusSlot.value ? subMeshes.value.filter((m) => m.key === focusSlot.value) : subMeshes.value,
+);
 
 /** 槽位的材质名（视觉层槽位 override → 库名/内联类型名；无 override = GLB 原装类型名） */
 const slotTitle = (slotKey: string): string => {
@@ -107,13 +112,18 @@ const slotTitle = (slotKey: string): string => {
 
 const slotSwatchStyle = (slotKey: string): Record<string, string> => {
   void revision.value;
-  return materialSwatch(props.anchorId ? props.materialLib.effectiveSpec(props.anchorId, slotKey) : { type: 'MeshStandardMaterial' }, props.materialLib.texturePreview(props.anchorId, slotKey));
+  return materialSwatch(
+    props.anchorId ? props.materialLib.effectiveSpec(props.anchorId, slotKey) : { type: 'MeshStandardMaterial' },
+    props.materialLib.texturePreview(props.anchorId, slotKey),
+  );
 };
 const swatchStyle = computed(() => {
   void revision.value;
   return materialSwatch(matSpec.value, props.materialLib.texturePreview(props.anchorId));
 });
-const textureTimer = window.setInterval(() => { revision.value += 1; }, 500);
+const textureTimer = window.setInterval(() => {
+  revision.value += 1;
+}, 500);
 onBeforeUnmount(() => window.clearInterval(textureTimer));
 
 // ---- 条目交互 ----
@@ -209,52 +219,15 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div
-    ref="sectionRoot"
-    class="ed-sec"
-  >
+  <div ref="sectionRoot" class="ed-sec">
     <div class="ed-sec__t">
       材质
-      <button
-        class="ms__palette-btn"
-        title="材质素材"
-        @click="openPaletteAll"
-      >
-        <svg
-          width="12"
-          height="12"
-          viewBox="0 0 12 12"
-          aria-hidden="true"
-        >
-          <rect
-            x="1"
-            y="1"
-            width="4"
-            height="4"
-            rx="1"
-            fill="currentColor"
-          /><rect
-            x="7"
-            y="1"
-            width="4"
-            height="4"
-            rx="1"
-            fill="currentColor"
-          /><rect
-            x="1"
-            y="7"
-            width="4"
-            height="4"
-            rx="1"
-            fill="currentColor"
-          /><rect
-            x="7"
-            y="7"
-            width="4"
-            height="4"
-            rx="1"
-            fill="currentColor"
-          />
+      <button class="ms__palette-btn" title="材质素材" @click="openPaletteAll">
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+          <rect x="1" y="1" width="4" height="4" rx="1" fill="currentColor" />
+          <rect x="7" y="1" width="4" height="4" rx="1" fill="currentColor" />
+          <rect x="1" y="7" width="4" height="4" rx="1" fill="currentColor" />
+          <rect x="7" y="7" width="4" height="4" rx="1" fill="currentColor" />
         </svg>
       </button>
     </div>
@@ -267,59 +240,19 @@ onBeforeUnmount(() => {
         :title="`${focusedSlot.name} · ${focusedSlot.materialType} · ${focusedSlot.triangles} 三角面`"
         @click="openSlotEditor(focusedSlot.key)"
       >
-        <span
-          class="ms__swatch"
-          :style="slotSwatchStyle(focusedSlot.key)"
-        />
+        <span class="ms__swatch" :style="slotSwatchStyle(focusedSlot.key)" />
         <span class="ms__name">{{ focusedSlot.name }}</span>
         <span class="ms__badge">{{ slotTitle(focusedSlot.key) }}</span>
-        <button
-          class="ms__browse"
-          title="材质素材（为此槽位换材质）"
-          @click.stop="openPaletteSlot(focusedSlot.key)"
-        >
-          <svg
-            width="12"
-            height="12"
-            viewBox="0 0 12 12"
-            aria-hidden="true"
-          ><rect
-            x="1"
-            y="1"
-            width="4"
-            height="4"
-            rx="1"
-            fill="currentColor"
-          /><rect
-            x="7"
-            y="1"
-            width="4"
-            height="4"
-            rx="1"
-            fill="currentColor"
-          /><rect
-            x="1"
-            y="7"
-            width="4"
-            height="4"
-            rx="1"
-            fill="currentColor"
-          /><rect
-            x="7"
-            y="7"
-            width="4"
-            height="4"
-            rx="1"
-            fill="currentColor"
-          /></svg>
+        <button class="ms__browse" title="材质素材（为此槽位换材质）" @click.stop="openPaletteSlot(focusedSlot.key)">
+          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+            <rect x="1" y="1" width="4" height="4" rx="1" fill="currentColor" />
+            <rect x="7" y="1" width="4" height="4" rx="1" fill="currentColor" />
+            <rect x="1" y="7" width="4" height="4" rx="1" fill="currentColor" />
+            <rect x="7" y="7" width="4" height="4" rx="1" fill="currentColor" />
+          </svg>
         </button>
       </div>
-      <button
-        class="ms__all-btn"
-        @click="focusSlot = null"
-      >
-        返回全部槽位
-      </button>
+      <button class="ms__all-btn" @click="focusSlot = null">返回全部槽位</button>
     </template>
 
     <!-- 无/单子网格（图元/单材质 GLB）：单条目行（物体级——单 mesh 的槽位编辑等价于物体级） -->
@@ -329,10 +262,7 @@ onBeforeUnmount(() => {
       :title="isLinked ? '修改将同步所有使用此材质的物体' : '点击编辑材质'"
       @click="openEditor"
     >
-      <span
-        class="ms__swatch"
-        :style="swatchStyle"
-      />
+      <span class="ms__swatch" :style="swatchStyle" />
       <input
         v-if="renaming"
         ref="renameInput"
@@ -343,78 +273,26 @@ onBeforeUnmount(() => {
         @keydown.enter="commitRename"
         @keydown.esc="renaming = false"
         @blur="commitRename"
-      >
-      <span
-        v-else
-        class="ms__name"
-        @click.stop="startRename"
-      >{{ displayName }}</span>
+      />
+      <span v-else class="ms__name" @click.stop="startRename">{{ displayName }}</span>
       <span class="ms__badge">{{ refCount }} 个物体</span>
-      <button
-        class="ms__browse"
-        title="材质素材（换材质）"
-        @click.stop="openPaletteAll"
-      >
-        <svg
-          width="12"
-          height="12"
-          viewBox="0 0 12 12"
-          aria-hidden="true"
-        ><rect
-          x="1"
-          y="1"
-          width="4"
-          height="4"
-          rx="1"
-          fill="currentColor"
-        /><rect
-          x="7"
-          y="1"
-          width="4"
-          height="4"
-          rx="1"
-          fill="currentColor"
-        /><rect
-          x="1"
-          y="7"
-          width="4"
-          height="4"
-          rx="1"
-          fill="currentColor"
-        /><rect
-          x="7"
-          y="7"
-          width="4"
-          height="4"
-          rx="1"
-          fill="currentColor"
-        /></svg>
+      <button class="ms__browse" title="材质素材（换材质）" @click.stop="openPaletteAll">
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+          <rect x="1" y="1" width="4" height="4" rx="1" fill="currentColor" />
+          <rect x="7" y="1" width="4" height="4" rx="1" fill="currentColor" />
+          <rect x="1" y="7" width="4" height="4" rx="1" fill="currentColor" />
+          <rect x="7" y="7" width="4" height="4" rx="1" fill="currentColor" />
+        </svg>
       </button>
-      <button
-        v-if="isLinked"
-        class="ms__copy"
-        title="复制当前外观，此后改库不再影响此物体"
-        @click.stop="copyMaterial"
-      >
-        <svg
-          width="12"
-          height="12"
-          viewBox="0 0 12 12"
-          fill="none"
-          aria-hidden="true"
-        ><rect
-          x="4"
-          y="4"
-          width="7"
-          height="7"
-          rx="1.2"
-          stroke="currentColor"
-          stroke-width="1.2"
-        /><path
-          d="M8 4V2.2A1.2 1.2 0 0 0 6.8 1H2.2A1.2 1.2 0 0 0 1 2.2v4.6A1.2 1.2 0 0 0 2.2 8H4"
-          stroke="currentColor"
-          stroke-width="1.2"
-        /></svg>
+      <button v-if="isLinked" class="ms__copy" title="复制当前外观，此后改库不再影响此物体" @click.stop="copyMaterial">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+          <rect x="4" y="4" width="7" height="7" rx="1.2" stroke="currentColor" stroke-width="1.2" />
+          <path
+            d="M8 4V2.2A1.2 1.2 0 0 0 6.8 1H2.2A1.2 1.2 0 0 0 1 2.2v4.6A1.2 1.2 0 0 0 2.2 8H4"
+            stroke="currentColor"
+            stroke-width="1.2"
+          />
+        </svg>
       </button>
     </div>
 
@@ -428,51 +306,16 @@ onBeforeUnmount(() => {
         :title="`${m.name} · ${m.materialType} · ${m.triangles} 三角面`"
         @click="openSlotEditor(m.key)"
       >
-        <span
-          class="ms__swatch"
-          :style="slotSwatchStyle(m.key)"
-        />
+        <span class="ms__swatch" :style="slotSwatchStyle(m.key)" />
         <span class="ms__name">{{ m.name }}</span>
         <span class="ms__badge">{{ slotTitle(m.key) }}</span>
-        <button
-          class="ms__browse"
-          title="材质素材（为此槽位换材质）"
-          @click.stop="openPaletteSlot(m.key)"
-        >
-          <svg
-            width="12"
-            height="12"
-            viewBox="0 0 12 12"
-            aria-hidden="true"
-          ><rect
-            x="1"
-            y="1"
-            width="4"
-            height="4"
-            rx="1"
-            fill="currentColor"
-          /><rect
-            x="7"
-            y="1"
-            width="4"
-            height="4"
-            rx="1"
-            fill="currentColor"
-          /><rect
-            x="1"
-            y="7"
-            width="4"
-            height="4"
-            rx="1"
-            fill="currentColor"
-          /><rect
-            x="7"
-            y="7"
-            width="4"
-            height="4"
-            rx="1"
-            fill="currentColor"
-          /></svg>
+        <button class="ms__browse" title="材质素材（为此槽位换材质）" @click.stop="openPaletteSlot(m.key)">
+          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+            <rect x="1" y="1" width="4" height="4" rx="1" fill="currentColor" />
+            <rect x="7" y="1" width="4" height="4" rx="1" fill="currentColor" />
+            <rect x="1" y="7" width="4" height="4" rx="1" fill="currentColor" />
+            <rect x="7" y="7" width="4" height="4" rx="1" fill="currentColor" />
+          </svg>
         </button>
       </div>
 
@@ -485,13 +328,7 @@ onBeforeUnmount(() => {
       >
         全部换成…
       </button>
-      <button
-        v-else
-        class="ms__all-btn"
-        @click="focusSlot = null"
-      >
-        返回全部槽位
-      </button>
+      <button v-else class="ms__all-btn" @click="focusSlot = null">返回全部槽位</button>
     </template>
   </div>
 </template>

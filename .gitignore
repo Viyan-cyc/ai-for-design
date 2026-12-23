@@ -11,3 +11,49 @@ outputs/ep-dedup-check/
 
 # Local packaged export, not the skill runtime dependency
 /skills/gts-ep-coder/gts-ep-coder.zip
+
+# Local scene deliveries and floorplan investigation
+/apartment-study/
+/arc-balcony-flat/
+/outputs/floorplans/
+/terrace-home/
+/terrace-home-unified/
+/.plan-*/
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Local CAD runs. Keep only fixtures read by the regression tests.
+/benchmarks/cad-architecture-pilot/
+/benchmarks/cad-architecture-p26/
+/benchmarks/cad-architecture-p2/*
+!/benchmarks/cad-architecture-p2/visual-restore/
+/benchmarks/cad-architecture-p2/visual-restore/*
+!/benchmarks/cad-architecture-p2/visual-restore/fixtures/
+/benchmarks/cad-architecture-p2/visual-restore/fixtures/*
+!/benchmarks/cad-architecture-p2/visual-restore/fixtures/single.json
+/benchmarks/cad-architecture-p3/*
+!/benchmarks/cad-architecture-p3/samples/
+/benchmarks/cad-architecture-p3/samples/*
+!/benchmarks/cad-architecture-p3/samples/L01.json
+!/benchmarks/cad-architecture-p3/p33/
+/benchmarks/cad-architecture-p3/p33/**
+!/benchmarks/cad-architecture-p3/p33/.gitattributes
+!/benchmarks/cad-architecture-p3/p33/L01/
+!/benchmarks/cad-architecture-p3/p33/M03/
+!/benchmarks/cad-architecture-p3/p33/R02/
+!/benchmarks/cad-architecture-p3/p33/*/input.dxf
+!/benchmarks/cad-architecture-p3/p33/*/*.json
+!/benchmarks/cad-architecture-p3/p33/*/result/
+!/benchmarks/cad-architecture-p3/p33/*/result/building.json
+!/benchmarks/cad-architecture-p3/p33/*/result/report.json
+!/benchmarks/cad-architecture-p3/p33/*/result/sources.json
+!/benchmarks/cad-architecture-p3/p33/R02/before/
+!/benchmarks/cad-architecture-p3/p33/R02/before/report.json
+
+# Floorplan fixtures and their generators
+/benchmarks/floorplan-to-3d/*
+!/benchmarks/floorplan-to-3d/inputs/
+!/benchmarks/floorplan-to-3d/fixtures.py
+!/benchmarks/floorplan-to-3d/holdout.py

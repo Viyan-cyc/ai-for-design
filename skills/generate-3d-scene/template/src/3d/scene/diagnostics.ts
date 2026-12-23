@@ -15,8 +15,7 @@ export type LoadOutcome = 'succeeded' | 'failed' | 'cancelled';
 
 /** 场景诊断快照（SceneHandle.getDiagnostics 的返回形态） */
 export interface SceneDiagnostics {
-
-  /** 世代（节点 remove/recreate 递增；诊断用，不再用于取消判定） */
+  // 世代（节点 remove/recreate 递增；诊断用，不再用于取消判定）
   epoch: number;
 
   /** 在途加载数 */
@@ -44,8 +43,7 @@ export interface SceneDiagnostics {
 
 /** 每 AssetEngine 的 tracker（WeakMap 隔离：多处 createScene 不串） */
 export interface LoadTracker {
-
-  /** 发起一次加载（建占位节点时调用）。返回 token 供 settle 对账。 */
+  // 发起一次加载（建占位节点时调用）。返回 token 供 settle 对账。
   begin(nodeId: string, assetId: string): number;
 
   /**

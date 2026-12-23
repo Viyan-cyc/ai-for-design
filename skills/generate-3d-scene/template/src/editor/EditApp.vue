@@ -1,11 +1,10 @@
-<script setup lang="ts">
+<!--
+edit/EditApp.vue — 编辑态根组件（Spline 风格悬浮面板布局）
 
-/**
- * edit/EditApp.vue — 编辑态根组件（Spline 风格悬浮面板布局）
- *
- * 3D 视口全屏铺底，左树/右属性为悬浮玻璃面板（视口真实占满全窗，
- * canvas 尺寸与相机 aspect 始终等于窗口，resize 不变形）。
- */
+3D 视口全屏铺底，左树/右属性为悬浮玻璃面板（视口真实占满全窗，
+canvas 尺寸与相机 aspect 始终等于窗口，resize 不变形）。
+ -->
+<script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import type { Bridge } from './Bridge';
 import type { LightHelperService } from './LightHelperService';
@@ -55,10 +54,7 @@ onMounted(() => {
 
 <template>
   <div class="edit-scope edit-app">
-    <div
-      ref="viewport"
-      class="edit-app__viewport"
-    />
+    <div ref="viewport" class="edit-app__viewport" />
     <Toolbar
       v-if="editing"
       :saving="props.save.saving.value"
@@ -67,6 +63,7 @@ onMounted(() => {
       :dirty="props.save.dirty.value"
       :bridge="props.bridge"
       :on-save="() => props.save.save()"
+      :on-export="() => props.save.exportScene()"
       :on-import="() => props.save.chooseImport()"
     />
     <aside v-if="editing" v-show="!focused" class="ed-panel ed-panel--left">
@@ -80,7 +77,7 @@ onMounted(() => {
       <SceneStats v-if="leftTab === 'stats' && !focused" :bridge="props.bridge" />
     </aside>
     <aside v-if="editing" v-show="!focused" class="ed-panel ed-panel--right">
-      <MapComponentsPanel v-if="props.bridge.handle.viewMode==='map'" :bridge="props.bridge" />
+      <MapComponentsPanel v-if="props.bridge.handle.viewMode === 'map'" :bridge="props.bridge" />
       <PropertyPanel
         ref="propertyPanel"
         @light-selected="selectedLight = $event"
@@ -95,11 +92,38 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.editor-return { position: absolute; top: 20px; right: 20px; padding: 10px 16px; background: white; box-shadow: var(--ed-shadow); }
-.ed-panel--left :deep(.outline) { flex: 1; min-height: 0; height: auto; }
-.editor-tabs { display: flex; gap: 6px; padding: 10px; border-bottom: 1px solid var(--ed-border); }
-.editor-tabs button { flex: 1; border: 0; border-radius: 6px; padding: 7px; background: transparent; color: var(--ed-dim); cursor: pointer; }
-.editor-tabs button[aria-selected="true"] { background: var(--ed-accent-soft); color: var(--ed-accent); }
+.editor-return {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  padding: 10px 16px;
+  background: white;
+  box-shadow: var(--ed-shadow);
+}
+.ed-panel--left :deep(.outline) {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+}
+.editor-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 10px;
+  border-bottom: 1px solid var(--ed-border);
+}
+.editor-tabs button {
+  flex: 1;
+  border: 0;
+  border-radius: 6px;
+  padding: 7px;
+  background: transparent;
+  color: var(--ed-dim);
+  cursor: pointer;
+}
+.editor-tabs button[aria-selected='true'] {
+  background: var(--ed-accent-soft);
+  color: var(--ed-accent);
+}
 .edit-app {
   position: relative;
   height: 100vh;
@@ -125,9 +149,17 @@ onMounted(() => {
   max-width: calc(100% - 28px);
 }
 @media (max-width: 720px) {
-  .edit-app :deep(.toolbar__brand) { display: none; }
-  .edit-app :deep(.toolbar) { gap: 0; }
-  .edit-app :deep(.toolbar__sep) { margin: 0 2px; }
-  .edit-app :deep(.tb-btn) { flex-shrink: 0; }
+  .edit-app :deep(.toolbar__brand) {
+    display: none;
+  }
+  .edit-app :deep(.toolbar) {
+    gap: 0;
+  }
+  .edit-app :deep(.toolbar__sep) {
+    margin: 0 2px;
+  }
+  .edit-app :deep(.tb-btn) {
+    flex-shrink: 0;
+  }
 }
 </style>

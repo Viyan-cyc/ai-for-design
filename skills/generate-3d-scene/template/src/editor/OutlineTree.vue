@@ -1,13 +1,12 @@
-<script setup lang="ts">
+<!--
+edit/OutlineTree.vue — 场景树（左悬浮面板，Spline 风格）
 
-/**
- * edit/OutlineTree.vue — 场景树（左悬浮面板，Spline 风格）
- *
- * 结构：分组 key 为可折叠根（chevron + 类型图标 + 分组名 + 计数）；组内按 parentId 嵌套；
- *   跨分组父子「子随父分区显示」（分区 = 顶层祖先所属分组）；孤儿节点（parentId 悬空）挂根级并 warn。
- * 行内操作：显隐（eye → __visuals.visible）、锁定（lock → __visuals.locked；视口点选/Gizmo 跳过，树中仍可点选看属性）。
- * 搜索：id 子串不区分大小写；命中 + 祖先链自动展开；清空恢复全树；无结果空态。
- */
+结构：分组 key 为可折叠根（chevron + 类型图标 + 分组名 + 计数）；组内按 parentId 嵌套；
+  跨分组父子「子随父分区显示」（分区 = 顶层祖先所属分组）；孤儿节点（parentId 悬空）挂根级并 warn。
+行内操作：显隐（eye → __visuals.visible）、锁定（lock → __visuals.locked；视口点选/Gizmo 跳过，树中仍可点选看属性）。
+搜索：id 子串不区分大小写；命中 + 祖先链自动展开；清空恢复全树；无结果空态。
+ -->
+<script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import VisibilityIcon from './VisibilityIcon.vue';
 import type { Bridge } from './Bridge';
@@ -185,9 +184,7 @@ const rows = computed<Row[]>(() => {
   };
   const out: Row[] = [];
   for (const g of forest.value) {
-    const roots = isSearch
-      ? g.roots.map((r) => filterTree(r)).filter((x): x is FNode => x !== null)
-      : g.roots;
+    const roots = isSearch ? g.roots.map((r) => filterTree(r)).filter((x): x is FNode => x !== null) : g.roots;
     if (roots.length === 0) {
       continue;
     }
@@ -342,7 +339,7 @@ const subMeshesOf = (id: string): MeshSpecEntry[] => {
     return cached;
   }
   // Empty key represents the root mesh itself, already edited through its parent row.
-  const list = props.bridge.handle.internals.sceneEngine.listSubMeshes(id).filter(mesh => mesh.key.trim().length > 0);
+  const list = props.bridge.handle.internals.sceneEngine.listSubMeshes(id).filter((mesh) => mesh.key.trim().length > 0);
   if (list.length > 0) {
     meshCache.set(id, list);
   }
@@ -435,82 +432,100 @@ const GROUP_ICON: Record<string, string> = {
 const iconOf = (key: string): string => ICONS[GROUP_ICON[key] ?? 'box'] ?? DEFAULT_ICON;
 
 /** 行内按钮图标路径（长路径置此，模板行保持短） */
-const LOCK_ON = 'M5 7V5.5a3 3 0 0 1 6 0V7M3.5 7h9a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-.5.5h-9a.5.5 0 0 1-.5-.5v-4a.5.5 0 0 1 .5-.5z';
-const LOCK_OFF = 'M5 7V5.5a3 3 0 0 1 5.8-.9M3.5 7h9a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-.5.5h-9a.5.5 0 0 1-.5-.5v-4a.5.5 0 0 1 .5-.5z';
+const LOCK_ON =
+  'M5 7V5.5a3 3 0 0 1 6 0V7M3.5 7h9a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-.5.5h-9a.5.5 0 0 1-.5-.5v-4a.5.5 0 0 1 .5-.5z';
+const LOCK_OFF =
+  'M5 7V5.5a3 3 0 0 1 5.8-.9M3.5 7h9a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-.5.5h-9a.5.5 0 0 1-.5-.5v-4a.5.5 0 0 1 .5-.5z';
 </script>
 
 <template>
   <div class="outline">
     <div class="outline__head">
-      <input
-        v-model="query"
-        data-tree-search
-        class="outline__search"
-        type="text"
-        placeholder="搜索 id…"
-      >
+      <input v-model="query" data-tree-search class="outline__search" type="text" placeholder="搜索 id…" />
     </div>
 
     <div v-if="surfaces.length" class="outline__surfaces">
-      <div v-for="item in surfaces.filter(item => !item.parentId && item.name.includes(query))" :key="item.id"
-        role="button" tabindex="0" class="outline__item outline__surface" :class="{ 'outline__item--active': surfaceId === item.id }"
-        :aria-pressed="surfaceId === item.id" @click="bridge.selectSurface(item.id)" @keydown.enter.self="bridge.selectSurface(item.id)" @keydown.space.self.prevent="bridge.selectSurface(item.id)">
+      <div
+        v-for="item in surfaces.filter((item) => !item.parentId && item.name.includes(query))"
+        :key="item.id"
+        role="button"
+        tabindex="0"
+        class="outline__item outline__surface"
+        :class="{ 'outline__item--active': surfaceId === item.id }"
+        :aria-pressed="surfaceId === item.id"
+        @click="bridge.selectSurface(item.id)"
+        @keydown.enter.self="bridge.selectSurface(item.id)"
+        @keydown.space.self.prevent="bridge.selectSurface(item.id)"
+      >
         <span class="outline__chev outline__chev--empty" aria-hidden="true" />
-        <svg class="outline__icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2 14 5 8 8 2 5Z M2 8l6 3 6-3 M2 11l6 3 6-3" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" /></svg>
+        <svg class="outline__icon" viewBox="0 0 16 16" aria-hidden="true">
+          <path
+            d="M8 2 14 5 8 8 2 5Z M2 8l6 3 6-3 M2 11l6 3 6-3"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.1"
+            stroke-linejoin="round"
+          />
+        </svg>
         <span class="outline__id">{{ item.name }}</span>
-        <button type="button" class="outline__act" :class="{ 'outline__act--off': !item.visible }" :title="item.visible ? '隐藏' : '显示'" :disabled="item.locked" @click.stop="changeSurface(item.id, { visible: !item.visible })">
+        <button
+          type="button"
+          class="outline__act"
+          :class="{ 'outline__act--off': !item.visible }"
+          :title="item.visible ? '隐藏' : '显示'"
+          :disabled="item.locked"
+          @click.stop="changeSurface(item.id, { visible: !item.visible })"
+        >
           <VisibilityIcon :visible="item.visible" />
         </button>
-        <button type="button" class="outline__act" :class="{ 'outline__act--on': item.locked }" :title="item.locked ? '解锁' : '锁定'" @click.stop="changeSurface(item.id, { locked: !item.locked })">
-          <svg viewBox="0 0 16 16"><path :d="item.locked ? LOCK_ON : LOCK_OFF" fill="none" stroke="currentColor" stroke-width="1.1" /></svg>
+        <button
+          type="button"
+          class="outline__act"
+          :class="{ 'outline__act--on': item.locked }"
+          :title="item.locked ? '解锁' : '锁定'"
+          @click.stop="changeSurface(item.id, { locked: !item.locked })"
+        >
+          <svg viewBox="0 0 16 16">
+            <path :d="item.locked ? LOCK_ON : LOCK_OFF" fill="none" stroke="currentColor" stroke-width="1.1" />
+          </svg>
         </button>
       </div>
     </div>
     <div
-      v-if="empty && !surfaces.some(item => !item.parentId && item.name.includes(query))"
+      v-if="empty && !surfaces.some((item) => !item.parentId && item.name.includes(query))"
       data-tree-empty
       class="outline__empty"
     >
       无匹配物体
     </div>
 
-    <ul
-      v-else
-      class="outline__list"
-    >
+    <ul v-else class="outline__list">
       <template
         v-for="row in rows"
-        :key="row.kind === 'group' ? `g:${row.key}` : row.kind === 'mesh' ? `m:${row.id}:${row.slotKey || row.slotName}` : `n:${row.id}`"
+        :key="
+          row.kind === 'group'
+            ? `g:${row.key}`
+            : row.kind === 'mesh'
+              ? `m:${row.id}:${row.slotKey || row.slotName}`
+              : `n:${row.id}`
+        "
       >
-        <li
-          v-if="row.kind === 'group'"
-          :data-tree-group="row.key"
-          class="outline__group"
-          @click="toggleGroup(row.key)"
-        >
-          <span
-            class="outline__chev"
-            :class="{ 'outline__chev--closed': row.collapsed }"
-          >
-            <svg viewBox="0 0 16 16"><path
-              d="M6 4l4 4-4 4"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.4"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            /></svg>
+        <li v-if="row.kind === 'group'" :data-tree-group="row.key" class="outline__group" @click="toggleGroup(row.key)">
+          <span class="outline__chev" :class="{ 'outline__chev--closed': row.collapsed }">
+            <svg viewBox="0 0 16 16">
+              <path
+                d="M6 4l4 4-4 4"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
           </span>
-          <svg
-            class="outline__icon"
-            viewBox="0 0 16 16"
-          ><path
-            :d="iconOf(row.key)"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.1"
-            stroke-linejoin="round"
-          /></svg>
+          <svg class="outline__icon" viewBox="0 0 16 16">
+            <path :d="iconOf(row.key)" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" />
+          </svg>
           <span class="outline__gname">{{ row.key }}</span>
           <span class="outline__count">{{ row.count }}</span>
         </li>
@@ -532,29 +547,21 @@ const LOCK_OFF = 'M5 7V5.5a3 3 0 0 1 5.8-.9M3.5 7h9a.5.5 0 0 1 .5.5v4a.5.5 0 0 1
             :class="{ 'outline__chev--closed': row.collapsed }"
             @click.stop="hasSubMeshes(row.id) && !row.hasChildren ? toggleMeshExpand(row.id) : toggleNode(row.id)"
           >
-            <svg viewBox="0 0 16 16"><path
-              d="M6 4l4 4-4 4"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.4"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            /></svg>
+            <svg viewBox="0 0 16 16">
+              <path
+                d="M6 4l4 4-4 4"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
           </span>
-          <span
-            v-else
-            class="outline__chev outline__chev--empty"
-          />
-          <svg
-            class="outline__icon"
-            viewBox="0 0 16 16"
-          ><path
-            :d="iconOf(row.type)"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.1"
-            stroke-linejoin="round"
-          /></svg>
+          <span v-else class="outline__chev outline__chev--empty" />
+          <svg class="outline__icon" viewBox="0 0 16 16">
+            <path :d="iconOf(row.type)" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" />
+          </svg>
           <span class="outline__id">{{ row.id }}</span>
 
           <button
@@ -579,26 +586,12 @@ const LOCK_OFF = 'M5 7V5.5a3 3 0 0 1 5.8-.9M3.5 7h9a.5.5 0 0 1 .5.5v4a.5.5 0 0 1
             type="button"
             @click.stop="toggleLocked(row.id)"
           >
-            <svg
-              v-if="isLocked(row.id)"
-              viewBox="0 0 16 16"
-            ><path
-              :d="LOCK_ON"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.1"
-              stroke-linejoin="round"
-            /></svg>
-            <svg
-              v-else
-              viewBox="0 0 16 16"
-            ><path
-              :d="LOCK_OFF"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.1"
-              stroke-linejoin="round"
-            /></svg>
+            <svg v-if="isLocked(row.id)" viewBox="0 0 16 16">
+              <path :d="LOCK_ON" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" />
+            </svg>
+            <svg v-else viewBox="0 0 16 16">
+              <path :d="LOCK_OFF" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" />
+            </svg>
           </button>
         </li>
 
@@ -610,21 +603,17 @@ const LOCK_OFF = 'M5 7V5.5a3 3 0 0 1 5.8-.9M3.5 7h9a.5.5 0 0 1 .5.5v4a.5.5 0 0 1
           :data-tree-mesh-node="row.id"
           :style="{ paddingLeft: `${8 + row.depth * 14}px` }"
           class="outline__item outline__item--mesh"
-          :class="{ 'outline__item--meshgroup': !row.slotKey, 'outline__item--active': row.slotKey && isSlotActive(row.id, row.slotKey) }"
+          :class="{
+            'outline__item--meshgroup': !row.slotKey,
+            'outline__item--active': row.slotKey && isSlotActive(row.id, row.slotKey),
+          }"
           :title="row.slotKey ? `模型内部节点 · ${row.slotKey}` : '模型内部容器'"
           @click.stop="row.slotKey && onSelectSlot(row.id, row.slotKey)"
         >
           <span class="outline__chev outline__chev--empty" />
-          <svg
-            class="outline__icon"
-            viewBox="0 0 16 16"
-          ><path
-            d="M4 3l8 5-8 5V3z"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.1"
-            stroke-linejoin="round"
-          /></svg>
+          <svg class="outline__icon" viewBox="0 0 16 16">
+            <path d="M4 3l8 5-8 5V3z" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" />
+          </svg>
           <span class="outline__id">{{ row.slotName }}</span>
           <button
             v-if="row.slotKey"
@@ -644,10 +633,23 @@ const LOCK_OFF = 'M5 7V5.5a3 3 0 0 1 5.8-.9M3.5 7h9a.5.5 0 0 1 .5.5v4a.5.5 0 0 1
 </template>
 
 <style scoped>
-.outline__surfaces { padding: 0 6px; flex-shrink: 0; }
-.outline__surface { box-sizing: border-box; width: 100%; font: inherit; color: inherit; }
-.outline__surface:focus-visible { outline: 1px solid var(--ed-accent); outline-offset: -1px; }
-.outline__surface:focus-within .outline__act { opacity: 1; }
+.outline__surfaces {
+  padding: 0 6px;
+  flex-shrink: 0;
+}
+.outline__surface {
+  box-sizing: border-box;
+  width: 100%;
+  font: inherit;
+  color: inherit;
+}
+.outline__surface:focus-visible {
+  outline: 1px solid var(--ed-accent);
+  outline-offset: -1px;
+}
+.outline__surface:focus-within .outline__act {
+  opacity: 1;
+}
 
 .outline {
   display: flex;

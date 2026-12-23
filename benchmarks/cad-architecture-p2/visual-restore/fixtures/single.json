@@ -1,0 +1,1065 @@
+{
+  "schemaVersion": 1,
+  "id": "single",
+  "unit": "m",
+  "levels": [
+    {
+      "id": "F1",
+      "name": "一层",
+      "height": 2.88,
+      "elevation": 0
+    }
+  ],
+  "elements": [
+    {
+      "id": "slab-1",
+      "kind": "slab",
+      "levelId": "F1",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "width": 12,
+      "depth": 8,
+      "thickness": 0.36
+    },
+    {
+      "id": "wall-1",
+      "kind": "wall",
+      "levelId": "F1",
+      "position": [
+        0,
+        0,
+        -3.9
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "width": 0.2,
+      "height": 2.58,
+      "path": [
+        [
+          -6,
+          0,
+          0
+        ],
+        [
+          6,
+          0,
+          0
+        ]
+      ],
+      "close": false
+    },
+    {
+      "id": "kitchen-window",
+      "kind": "window",
+      "levelId": "F1",
+      "wallId": "wall-1",
+      "offset": 1.6,
+      "width": 3,
+      "height": 0.59,
+      "sill": 1.02,
+      "segment": 0
+    },
+    {
+      "id": "wall-2",
+      "kind": "wall",
+      "levelId": "F1",
+      "position": [
+        -5.9,
+        0,
+        -2.95
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "width": 0.2,
+      "height": 2.58,
+      "path": [
+        [
+          0,
+          0,
+          -0.85
+        ],
+        [
+          0,
+          0,
+          0.85
+        ]
+      ],
+      "close": false
+    },
+    {
+      "id": "glazing-1",
+      "kind": "glazing",
+      "levelId": "F1",
+      "position": [
+        -5.9,
+        0,
+        0.8
+      ],
+      "rotation": [
+        0,
+        1.5707963267948966,
+        0
+      ],
+      "width": 5.8,
+      "height": 2.43,
+      "panes": 7
+    },
+    {
+      "id": "wall-3",
+      "kind": "wall",
+      "levelId": "F1",
+      "position": [
+        5.9,
+        0,
+        -2.6799999999999997
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "width": 0.2,
+      "height": 2.58,
+      "path": [
+        [
+          0,
+          0,
+          -1.12
+        ],
+        [
+          0,
+          0,
+          1.12
+        ]
+      ],
+      "close": false
+    },
+    {
+      "id": "glazing-2",
+      "kind": "glazing",
+      "levelId": "F1",
+      "position": [
+        5.9,
+        0,
+        1.15
+      ],
+      "rotation": [
+        0,
+        1.5707963267948966,
+        0
+      ],
+      "width": 5.140000000000001,
+      "height": 2.4,
+      "panes": 6
+    },
+    {
+      "id": "wall-4",
+      "kind": "wall",
+      "levelId": "F1",
+      "position": [
+        0,
+        0,
+        3.91
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "width": 0.18,
+      "height": 0.24,
+      "path": [
+        [
+          -6,
+          0,
+          0
+        ],
+        [
+          6,
+          0,
+          0
+        ]
+      ],
+      "close": false
+    },
+    {
+      "id": "wall-5",
+      "kind": "wall",
+      "levelId": "F1",
+      "position": [
+        -5.86,
+        0,
+        3.62
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "width": 0.28,
+      "height": 0.78,
+      "path": [
+        [
+          0,
+          0,
+          -0.2
+        ],
+        [
+          0,
+          0,
+          0.2
+        ]
+      ],
+      "close": false
+    },
+    {
+      "id": "wall-6",
+      "kind": "wall",
+      "levelId": "F1",
+      "position": [
+        5.86,
+        0,
+        3.62
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "width": 0.28,
+      "height": 0.78,
+      "path": [
+        [
+          0,
+          0,
+          -0.2
+        ],
+        [
+          0,
+          0,
+          0.2
+        ]
+      ],
+      "close": false
+    },
+    {
+      "id": "wall-7",
+      "kind": "wall",
+      "levelId": "F1",
+      "position": [
+        1,
+        0,
+        -2.42
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "width": 0.19,
+      "height": 2.58,
+      "path": [
+        [
+          0,
+          0,
+          -1.38
+        ],
+        [
+          0,
+          0,
+          1.38
+        ]
+      ],
+      "close": false
+    },
+    {
+      "id": "wall-8",
+      "kind": "wall",
+      "levelId": "F1",
+      "position": [
+        1,
+        0,
+        1.93
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "width": 0.19,
+      "height": 1.33,
+      "path": [
+        [
+          0,
+          0,
+          -1.89
+        ],
+        [
+          0,
+          0,
+          1.89
+        ]
+      ],
+      "close": false
+    },
+    {
+      "id": "wall-9",
+      "kind": "wall",
+      "levelId": "F1",
+      "position": [
+        3.87,
+        0,
+        0.42
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "width": 0.16,
+      "height": 1.45,
+      "path": [
+        [
+          -1.95,
+          0,
+          0
+        ],
+        [
+          1.95,
+          0,
+          0
+        ]
+      ],
+      "close": false
+    },
+    {
+      "id": "bed-1",
+      "kind": "furniture",
+      "levelId": "F1",
+      "position": [
+        3.62,
+        0.025,
+        -2.12
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "model": "bed",
+      "width": 2.1,
+      "depth": 2.32,
+      "height": 1.2
+    },
+    {
+      "id": "rug-1",
+      "kind": "furniture",
+      "levelId": "F1",
+      "position": [
+        3.62,
+        0,
+        -2.12
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "model": "rug",
+      "width": 3.4,
+      "depth": 3,
+      "height": 0.024
+    },
+    {
+      "id": "plant-1",
+      "kind": "furniture",
+      "levelId": "F1",
+      "position": [
+        5.27,
+        0,
+        -0.28
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "model": "plant",
+      "width": 1.12,
+      "depth": 1.12,
+      "height": 1.5568
+    },
+    {
+      "id": "desk-1",
+      "kind": "furniture",
+      "levelId": "F1",
+      "position": [
+        3.63,
+        0,
+        1.06
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "model": "desk",
+      "width": 3.51,
+      "depth": 0.68,
+      "height": 0.78
+    },
+    {
+      "id": "chair-1",
+      "kind": "chair",
+      "levelId": "F1",
+      "position": [
+        3.62,
+        0,
+        1.8
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "width": 0.51,
+      "height": 0.93,
+      "depth": 0.51
+    },
+    {
+      "id": "lamp-1",
+      "kind": "furniture",
+      "levelId": "F1",
+      "position": [
+        5.19,
+        0,
+        2.96
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "model": "lamp",
+      "width": 0.56,
+      "depth": 0.56,
+      "height": 1.96
+    },
+    {
+      "id": "plant-2",
+      "kind": "furniture",
+      "levelId": "F1",
+      "position": [
+        1.72,
+        0,
+        3.12
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "model": "plant",
+      "width": 1.1,
+      "depth": 1.1,
+      "height": 1.529
+    },
+    {
+      "id": "case-1",
+      "kind": "furniture",
+      "levelId": "F1",
+      "position": [
+        -5.14,
+        0,
+        -3.39
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "model": "case",
+      "width": 0.79,
+      "depth": 0.72,
+      "height": 0.92
+    },
+    {
+      "id": "case-2",
+      "kind": "furniture",
+      "levelId": "F1",
+      "position": [
+        -5.14,
+        1.66,
+        -3.55
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "model": "case",
+      "width": 0.79,
+      "depth": 0.41,
+      "height": 0.82
+    },
+    {
+      "id": "case-3",
+      "kind": "furniture",
+      "levelId": "F1",
+      "position": [
+        -4.34,
+        0,
+        -3.39
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "model": "case",
+      "width": 0.79,
+      "depth": 0.72,
+      "height": 0.92
+    },
+    {
+      "id": "case-4",
+      "kind": "furniture",
+      "levelId": "F1",
+      "position": [
+        -4.34,
+        1.66,
+        -3.55
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "model": "case",
+      "width": 0.79,
+      "depth": 0.41,
+      "height": 0.82
+    },
+    {
+      "id": "case-5",
+      "kind": "furniture",
+      "levelId": "F1",
+      "position": [
+        -3.5399999999999996,
+        0,
+        -3.39
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "model": "case",
+      "width": 0.79,
+      "depth": 0.72,
+      "height": 0.92
+    },
+    {
+      "id": "case-6",
+      "kind": "furniture",
+      "levelId": "F1",
+      "position": [
+        -3.5399999999999996,
+        1.66,
+        -3.55
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "model": "case",
+      "width": 0.79,
+      "depth": 0.41,
+      "height": 0.82
+    },
+    {
+      "id": "case-7",
+      "kind": "furniture",
+      "levelId": "F1",
+      "position": [
+        -2.7399999999999993,
+        0,
+        -3.39
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "model": "case",
+      "width": 0.79,
+      "depth": 0.72,
+      "height": 0.92
+    },
+    {
+      "id": "case-8",
+      "kind": "furniture",
+      "levelId": "F1",
+      "position": [
+        -2.7399999999999993,
+        1.66,
+        -3.55
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "model": "case",
+      "width": 0.79,
+      "depth": 0.41,
+      "height": 0.82
+    },
+    {
+      "id": "case-9",
+      "kind": "furniture",
+      "levelId": "F1",
+      "position": [
+        -1.9399999999999995,
+        0,
+        -3.39
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "model": "case",
+      "width": 0.79,
+      "depth": 0.72,
+      "height": 0.92
+    },
+    {
+      "id": "case-10",
+      "kind": "furniture",
+      "levelId": "F1",
+      "position": [
+        -1.9399999999999995,
+        1.66,
+        -3.55
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "model": "case",
+      "width": 0.79,
+      "depth": 0.41,
+      "height": 0.82
+    },
+    {
+      "id": "case-11",
+      "kind": "furniture",
+      "levelId": "F1",
+      "position": [
+        -1.1399999999999997,
+        0,
+        -3.39
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "model": "case",
+      "width": 0.79,
+      "depth": 0.72,
+      "height": 0.92
+    },
+    {
+      "id": "case-12",
+      "kind": "furniture",
+      "levelId": "F1",
+      "position": [
+        -1.1399999999999997,
+        1.66,
+        -3.55
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "model": "case",
+      "width": 0.79,
+      "depth": 0.41,
+      "height": 0.82
+    },
+    {
+      "id": "case-13",
+      "kind": "furniture",
+      "levelId": "F1",
+      "position": [
+        -0.33999999999999897,
+        0,
+        -3.39
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "model": "case",
+      "width": 0.79,
+      "depth": 0.72,
+      "height": 0.92
+    },
+    {
+      "id": "case-14",
+      "kind": "furniture",
+      "levelId": "F1",
+      "position": [
+        -0.33999999999999897,
+        1.66,
+        -3.55
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "model": "case",
+      "width": 0.79,
+      "depth": 0.41,
+      "height": 0.82
+    },
+    {
+      "id": "table-1",
+      "kind": "furniture",
+      "levelId": "F1",
+      "position": [
+        -2.37,
+        0,
+        -1.67
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "model": "table",
+      "width": 3.09,
+      "depth": 1.1,
+      "height": 0.8
+    },
+    {
+      "id": "chair-2",
+      "kind": "chair",
+      "levelId": "F1",
+      "position": [
+        -3.4000000000000004,
+        0,
+        -2.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "width": 0.51,
+      "height": 0.93,
+      "depth": 0.51
+    },
+    {
+      "id": "chair-3",
+      "kind": "chair",
+      "levelId": "F1",
+      "position": [
+        -3.4000000000000004,
+        0,
+        -0.84
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "width": 0.51,
+      "height": 0.93,
+      "depth": 0.51
+    },
+    {
+      "id": "chair-4",
+      "kind": "chair",
+      "levelId": "F1",
+      "position": [
+        -2.37,
+        0,
+        -2.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "width": 0.51,
+      "height": 0.93,
+      "depth": 0.51
+    },
+    {
+      "id": "chair-5",
+      "kind": "chair",
+      "levelId": "F1",
+      "position": [
+        -2.37,
+        0,
+        -0.84
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "width": 0.51,
+      "height": 0.93,
+      "depth": 0.51
+    },
+    {
+      "id": "chair-6",
+      "kind": "chair",
+      "levelId": "F1",
+      "position": [
+        -1.34,
+        0,
+        -2.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "width": 0.51,
+      "height": 0.93,
+      "depth": 0.51
+    },
+    {
+      "id": "chair-7",
+      "kind": "chair",
+      "levelId": "F1",
+      "position": [
+        -1.34,
+        0,
+        -0.84
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "width": 0.51,
+      "height": 0.93,
+      "depth": 0.51
+    },
+    {
+      "id": "rug-2",
+      "kind": "furniture",
+      "levelId": "F1",
+      "position": [
+        -2.61,
+        0,
+        1.97
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "model": "rug",
+      "width": 4.25,
+      "depth": 3.05,
+      "height": 0.025
+    },
+    {
+      "id": "sofa-1",
+      "kind": "furniture",
+      "levelId": "F1",
+      "position": [
+        -2.61,
+        0.025,
+        1.1099999999999999
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "model": "sofa",
+      "width": 3.52,
+      "depth": 1,
+      "height": 0.99
+    },
+    {
+      "id": "coffee-1",
+      "kind": "furniture",
+      "levelId": "F1",
+      "position": [
+        -2.9299999999999997,
+        0.025,
+        2.42
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "model": "coffee",
+      "width": 1.04,
+      "depth": 1.04,
+      "height": 0.39
+    },
+    {
+      "id": "coffee-2",
+      "kind": "furniture",
+      "levelId": "F1",
+      "position": [
+        -2.08,
+        0.025,
+        2.75
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "model": "coffee",
+      "width": 0.68,
+      "depth": 0.68,
+      "height": 0.29
+    },
+    {
+      "id": "art-1",
+      "kind": "furniture",
+      "levelId": "F1",
+      "position": [
+        -3.01,
+        0.415,
+        2.44
+      ],
+      "rotation": [
+        0,
+        0.2,
+        0
+      ],
+      "model": "art",
+      "width": 0.34,
+      "depth": 0.22,
+      "height": 0.039
+    },
+    {
+      "id": "lamp-2",
+      "kind": "furniture",
+      "levelId": "F1",
+      "position": [
+        -4.65,
+        0,
+        1.04
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "model": "lamp",
+      "width": 0.56,
+      "depth": 0.56,
+      "height": 1.96
+    },
+    {
+      "id": "plant-3",
+      "kind": "furniture",
+      "levelId": "F1",
+      "position": [
+        -0.5299999999999998,
+        0,
+        0.9299999999999999
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "model": "plant",
+      "width": 1.03,
+      "depth": 1.03,
+      "height": 1.4317
+    },
+    {
+      "id": "plant-4",
+      "kind": "furniture",
+      "levelId": "F1",
+      "position": [
+        -5.23,
+        0,
+        -2.42
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "model": "plant",
+      "width": 1.05,
+      "depth": 1.05,
+      "height": 1.4595
+    }
+  ],
+  "lighting": [
+    {
+      "levelId": "F1",
+      "position": [
+        3.62,
+        1.55,
+        -2.72
+      ],
+      "power": 6
+    },
+    {
+      "levelId": "F1",
+      "position": [
+        5.19,
+        1.6,
+        2.96
+      ],
+      "power": 6
+    },
+    {
+      "levelId": "F1",
+      "position": [
+        -4.65,
+        1.6,
+        1.04
+      ],
+      "power": 6
+    },
+    {
+      "levelId": "F1",
+      "position": [
+        -2.6,
+        1.93,
+        -2.5
+      ],
+      "power": 6
+    }
+  ]
+}

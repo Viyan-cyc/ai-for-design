@@ -1,0 +1,17 @@
+{
+  "id": "L01",
+  "source": "synthetic",
+  "unit": "m",
+  "ids": ["south", "east", "door", "window"],
+  "positions": [[0,0,0],[6,0,0],[1.5,0,0],[6,0.9,-2.25]],
+  "wallsXZ": [[[0,0],[6,0]],[[6,0],[6,-4]]],
+  "openingSpans": [["south",1,2],["east",1.5,3]],
+  "elevations": [0],
+  "originXZ": [0,0],
+  "wallPolygonsXZ": [[[0,-0.1],[6,-0.1],[6,0.1],[0,0.1]],[[5.9,0],[6.1,0],[6.1,-4],[5.9,-4]]],
+  "openingKinds": ["door","window"],
+  "dimensions": [["south",6],["east",4],["door",1],["window",1.5]],
+  "passages": [[[1.5,0.5],[1.5,-0.5],1]],
+  "assumedWallThickness": 0.2,
+  "blind": false
+}

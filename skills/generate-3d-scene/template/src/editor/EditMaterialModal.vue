@@ -1,17 +1,14 @@
-<script setup lang="ts">
+<!--
+edit/EditMaterialModal — 编辑材质球浮动面板（编辑库资产本身，与选中物体解耦）
 
-/**
- * edit/EditMaterialModal — 编辑材质球浮动面板（编辑库资产本身，与选中物体解耦）
- *
- * 两种编辑对象（§4.15.3）：
- * - `matId` 给定：编辑库条目（材质素材 ⚙ / ＋新建 入口）——改参 → updateEntry 热更全部引用者
- * - `matId` 为空：编辑选中物体的 **inline 材质**（属性面板点条目入口）——改参 → 写
- *   __visuals 视觉层（replaceVisual 清理互斥字段）；名称输入隐藏（无标题材质无库名）
- * 浮动面板（FloatingPanel 外壳，无遮罩可拖拽，可与材质素材并排）。仅呈现层。
- */
-import {
-  computed, onBeforeUnmount, ref, watch, toRaw,
-} from 'vue';
+两种编辑对象（§4.15.3）：
+- `matId` 给定：编辑库条目（材质素材 ⚙ / ＋新建 入口）——改参 → updateEntry 热更全部引用者
+- `matId` 为空：编辑选中物体的 **inline 材质**（属性面板点条目入口）——改参 → 写
+  __visuals 视觉层（replaceVisual 清理互斥字段）；名称输入隐藏（无标题材质无库名）
+浮动面板（FloatingPanel 外壳，无遮罩可拖拽，可与材质素材并排）。仅呈现层。
+ -->
+<script setup lang="ts">
+import { computed, onBeforeUnmount, ref, watch, toRaw } from 'vue';
 import type { MaterialSpec, MaterialType, MaterialLibEntry } from '../3d/scene/types';
 import { migrateMaterialSpec } from '../3d/scene/index';
 import type { MaterialLibService } from './MaterialLibService';
@@ -87,11 +84,13 @@ const textureTimer = window.setInterval(() => {
 }, 500);
 onBeforeUnmount(() => window.clearInterval(textureTimer));
 onBeforeUnmount(props.bridge.onState(refresh));
-onBeforeUnmount(props.bridge.handle.internals.sceneEngine.subscribeNodeEvent('updated', (id) => {
-  if (id === props.anchorId) {
-    refresh();
-  }
-}));
+onBeforeUnmount(
+  props.bridge.handle.internals.sceneEngine.subscribeNodeEvent('updated', (id) => {
+    if (id === props.anchorId) {
+      refresh();
+    }
+  }),
+);
 watch(() => props.matId, refresh);
 watch(() => props.anchorId, refresh);
 watch(() => props.slotKey, refresh);
@@ -153,7 +152,11 @@ const apply = (): void => {
   }
   props.bridge.commitLive('材质', () => {
     const cur = props.bridge.handle.internals.sceneEngine.getVisual(id);
-    props.bridge.handle.internals.sceneEngine.replaceVisual(id, { ...keepNonMaterial(cur), ...specToInline(s), slots: cur?.slots });
+    props.bridge.handle.internals.sceneEngine.replaceVisual(id, {
+      ...keepNonMaterial(cur),
+      ...specToInline(s),
+      slots: cur?.slots,
+    });
   });
 };
 const onParamChange = (key: string, value: unknown): void => {
@@ -188,81 +191,82 @@ const selectReferencers = (): void => {
 </script>
 
 <template>
-  <FloatingPanel
-    :title="panelTitle"
-    :x="props.x"
-    :y="props.y"
-    @close="emit('close')"
-  >
+  <FloatingPanel :title="panelTitle" :x="props.x" :y="props.y" @close="emit('close')">
     <div class="emod__body">
       <p v-if="unavailable" role="status">材质或编辑对象已删除，可撤销恢复或关闭此面板。</p>
-      <fieldset :disabled="unavailable || (!props.matId && !!props.anchorId && props.bridge.isLocked(props.anchorId))" class="emod__fields">
-      <p class="ed-label">{{ isLibMode ? '共享材质：修改会同步所有引用对象和部件。' : '编辑目标：' + (props.anchorId ?? '') + (props.slotKey ? ' / ' + props.slotKey : '（整个模型）') }}</p>
-      <div v-if="!isLibMode && sharedId" class="emod__scope">
-        <p>当前使用共享材质，{{ props.materialLib.referencingNodes(sharedId).length }} 个对象引用。默认仅修改当前目标。</p>
-        <label><input v-model="editShared" type="checkbox">修改共享材质（同步全部引用）</label>
-        <button class="ed-btn" @click="makeIndependent">复制为独立材质</button>
-      </div>
-      <p class="ed-label" data-material-save-scope>修改即时预览，关闭面板不撤销；使用顶部“保存”统一保存场景修改。</p>
-      <p class="ed-label">预览显示基础色与颜色贴图，不模拟场景光照。</p>
-      <input
-        v-if="isLibMode"
-        v-model="name"
-        class="emod__name"
-        placeholder="材质名"
-        @change="commitName"
-        @keydown.enter="commitName"
+      <fieldset
+        :disabled="unavailable || (!props.matId && !!props.anchorId && props.bridge.isLocked(props.anchorId))"
+        class="emod__fields"
       >
-
-      <div class="emod__preview-row">
-        <span
-          class="emod__preview"
-          :style="previewStyle"
-        />
-        <button
+        <p class="ed-label">
+          {{
+            isLibMode
+              ? '共享材质：修改会同步所有引用对象和部件。'
+              : '编辑目标：' + (props.anchorId ?? '') + (props.slotKey ? ' / ' + props.slotKey : '（整个模型）')
+          }}
+        </p>
+        <div v-if="!isLibMode && sharedId" class="emod__scope">
+          <p>
+            当前使用共享材质，{{ props.materialLib.referencingNodes(sharedId).length }} 个对象引用。默认仅修改当前目标。
+          </p>
+          <label><input v-model="editShared" type="checkbox" />修改共享材质（同步全部引用）</label>
+          <button class="ed-btn" @click="makeIndependent">复制为独立材质</button>
+        </div>
+        <p class="ed-label" data-material-save-scope>修改即时预览，关闭面板不撤销；使用顶部“保存”统一保存场景修改。</p>
+        <p class="ed-label">预览显示基础色与颜色贴图，不模拟场景光照。</p>
+        <input
           v-if="isLibMode"
-          class="ed-btn"
-          :disabled="referencing.length === 0"
-          @click="selectReferencers"
-        >
-          {{ referencing.length === 0 ? '无引用物体' : `选择物体 (${referencing.length})` }}
-        </button>
-      </div>
+          v-model="name"
+          class="emod__name"
+          placeholder="材质名"
+          @change="commitName"
+          @keydown.enter="commitName"
+        />
 
-      <div class="ed-row">
-        <span class="ed-label">类型</span>
-        <select
-          :value="matType"
-          @change="changeType(($event.target as HTMLSelectElement).value as MaterialType)"
-        >
-          <option
-            v-for="t in MATERIAL_TYPES"
-            :key="t"
-            :value="t"
-          >
-            {{ t }}（{{ TYPE_LABELS[t] }}）
-          </option>
-        </select>
-      </div>
+        <div class="emod__preview-row">
+          <span class="emod__preview" :style="previewStyle" />
+          <button v-if="isLibMode" class="ed-btn" :disabled="referencing.length === 0" @click="selectReferencers">
+            {{ referencing.length === 0 ? '无引用物体' : `选择物体 (${referencing.length})` }}
+          </button>
+        </div>
 
-      <MaterialParams
-        :key="JSON.stringify([props.matId, props.anchorId, props.slotKey, unavailable, editShared])"
-        :target-key="JSON.stringify([props.matId, props.anchorId, props.slotKey, unavailable, editShared])"
-        :spec="spec"
-        :textures="textures"
-        @change="onParamChange"
-        @color-begin="props.bridge.beginLiveEdit()"
-        @color-end="props.bridge.endLiveEdit()"
-      />
+        <div class="ed-row">
+          <span class="ed-label">类型</span>
+          <select :value="matType" @change="changeType(($event.target as HTMLSelectElement).value as MaterialType)">
+            <option v-for="t in MATERIAL_TYPES" :key="t" :value="t">{{ t }}（{{ TYPE_LABELS[t] }}）</option>
+          </select>
+        </div>
+
+        <MaterialParams
+          :key="JSON.stringify([props.matId, props.anchorId, props.slotKey, unavailable, editShared])"
+          :target-key="JSON.stringify([props.matId, props.anchorId, props.slotKey, unavailable, editShared])"
+          :spec="spec"
+          :textures="textures"
+          @change="onParamChange"
+          @color-begin="props.bridge.beginLiveEdit()"
+          @color-end="props.bridge.endLiveEdit()"
+        />
       </fieldset>
     </div>
   </FloatingPanel>
 </template>
 
 <style scoped>
-.emod__fields { border: 0; margin: 0; padding: 0; min-width: 0; }
-.emod__scope { font-size: 11px; line-height: 1.7; margin-bottom: 10px; }
-.emod__scope label { display: block; margin-bottom: 6px; }
+.emod__fields {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.emod__scope {
+  font-size: 11px;
+  line-height: 1.7;
+  margin-bottom: 10px;
+}
+.emod__scope label {
+  display: block;
+  margin-bottom: 6px;
+}
 .emod__body {
   flex: 1;
   min-height: 0;

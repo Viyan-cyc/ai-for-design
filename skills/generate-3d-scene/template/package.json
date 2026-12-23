@@ -13,7 +13,7 @@
     "typecheck": "vue-tsc -b --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "npm run typecheck && npm run lint && npm run format:check"
+    "check": "node scripts/check-decoders.mjs && npm run typecheck && npm run lint && npm run format:check"
   },
   "dependencies": {
     "three": "0.185.1",

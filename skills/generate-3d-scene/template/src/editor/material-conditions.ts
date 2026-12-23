@@ -9,9 +9,14 @@ const prerequisites: Record<string, { key: string; label: string }> = {
   anisotropyRotation: { key: 'anisotropy', label: '各向异性强度' },
 };
 export function materialParamDisabledReason(spec: Record<string, unknown>, key: string): string {
-  if (spec.type !== 'MeshPhysicalMaterial') return '';
+  if (spec.type !== 'MeshPhysicalMaterial') {
+    return '';
+  }
   const prerequisite = prerequisites[key];
-  if (!prerequisite) return '';
+  if (!prerequisite) {
+    return '';
+  }
   return typeof spec[prerequisite.key] === 'number' && Number(spec[prerequisite.key]) > 0
-    ? '' : `先提高${prerequisite.label}`;
+    ? ''
+    : `先提高${prerequisite.label}`;
 }

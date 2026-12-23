@@ -21,25 +21,30 @@ export interface AssetManifestEntry {
 export type AssetManifest = Record<string, AssetManifestEntry>;
 
 // A leading slash denotes a path relative to public/.
-const assetUrl = (base: string, path: string): string => path.startsWith('/')
-  ? (base.endsWith('data/') ? base.slice(0, -'data/'.length) : base + '../') + path.slice(1)
-  : base + '../' + path.replace(/^assets\//, '');
+const assetUrl = (base: string, path: string): string =>
+  path.startsWith('/')
+    ? (base.endsWith('data/') ? base.slice(0, -'data/'.length) : `${base}../`) + path.slice(1)
+    : `${base}../${path.replace(/^assets\//, '')}`;
 
 const MANIFEST_URL = 'model-manifest.json';
 
 let cached: AssetManifest | null = null;
 const manifestRequests = new Map<string, Promise<AssetManifest>>();
 const bindings = new WeakMap<AssetEngine, { manifest: AssetManifest; base: string }>();
-export const bindAssetManifest = (engine: AssetEngine, manifest: AssetManifest, base: string): void => { bindings.set(engine, { manifest, base }); };
+export const bindAssetManifest = (engine: AssetEngine, manifest: AssetManifest, base: string): void => {
+  bindings.set(engine, { manifest, base });
+};
 
 /** 拉取并缓存资产映射（fetch 失败 = 无映射，返回空表走 legacy 回退） */
 export const loadAssetManifest = async (base = 'data/'): Promise<AssetManifest> => {
   const offline = offlineData();
-  if (offline) return (cached = offline.manifest);
+  if (offline) {
+    return (cached = offline.manifest);
+  }
   let request = manifestRequests.get(base);
   if (!request) {
     request = fetch(`${base}${MANIFEST_URL}`)
-      .then(async response => response.ok ? await response.json() as AssetManifest : {})
+      .then(async (response) => (response.ok ? ((await response.json()) as AssetManifest) : {}))
       .catch(() => ({}));
     manifestRequests.set(base, request);
   }
@@ -60,7 +65,7 @@ const legacyUrl = (assetId: string): string => `assets/models/${assetId}.glb`;
  * 造 id → URL 解析器（registerBuiltinFactories / 业务 handler 共用）。
  * 命中映射用真实路径；未命中（映射缺失或旧工程）回退 legacy 猜测。
  */
-export const makeAssetUrlResolver = (engine?: AssetEngine): (assetId: string) => string => {
+export const makeAssetUrlResolver = (engine?: AssetEngine): ((assetId: string) => string) => {
   const binding = engine ? bindings.get(engine) : undefined;
   const manifest = binding?.manifest ?? cached ?? {};
   const base = binding?.base ?? 'data/';
@@ -74,10 +79,7 @@ export const makeAssetUrlResolver = (engine?: AssetEngine): (assetId: string) =>
 };
 
 /** 注册资产状态贴图（多状态资产：manifest.textures key → URL） */
-export const registerManifestStates = (
-  assetEngine: AssetEngine,
-  assetId: string,
-): void => {
+export const registerManifestStates = (assetEngine: AssetEngine, assetId: string): void => {
   const binding = bindings.get(assetEngine);
   const base = binding?.base ?? 'data/';
   const entry = (binding?.manifest ?? cached ?? {})[assetId];
@@ -86,9 +88,7 @@ export const registerManifestStates = (
   }
   // 状态视觉（visualByState）由 appearance/appearance.ts 的 stateMaterials 持有；此处只登记贴图集
   assetEngine.registerAssetStates(assetId, {
-    textures: Object.fromEntries(
-      Object.entries(entry.textures).map(([k, rel]) => [k, assetUrl(base, rel)]),
-    ),
+    textures: Object.fromEntries(Object.entries(entry.textures).map(([k, rel]) => [k, assetUrl(base, rel)])),
     visualByState: {},
   });
 };

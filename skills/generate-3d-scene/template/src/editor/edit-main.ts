@@ -1,4 +1,5 @@
-import {showSceneError} from '../3d/scene/index';
+import { showSceneError } from '../3d/scene/index';
+
 /**
  * edit/edit-main — 编辑态入口（独立于 main.ts，strip-edit 后不存在于二开交付物）
  *
@@ -36,15 +37,14 @@ const boot = async (): Promise<void> => {
   const materialLib = new MaterialLibService(handle, bridge);
   materialLib.seeds(); // 注入 4 种子材质（写穿 __materialLib）
   const selection = new SelectionService(handle, bridge);
-  const gizmo = new LayoutGizmo(
-    handle,
-    bridge,
-    (enabled) => {
-      handle.internals.controlsEngine.controls.enabled = enabled;
-    },
-  );
+  const gizmo = new LayoutGizmo(handle, bridge, (enabled) => {
+    handle.internals.controlsEngine.controls.enabled = enabled;
+  });
   const save = new SaveService(handle, bridge);
   const lightHelpers = new LightHelperService(handle);
+  if (handle.internals.sceneEngine.getAllIds().some((id) => handle.internals.sceneEngine.editPolicy(id) === 'root')) {
+    lightHelpers.setEnabled(false);
+  }
 
   // 状态联动：选中→Gizmo/高亮；吸附开关→手柄磁吸值；模式→TransformControls（单路同步，
   // 工具条/面板/快捷键三条入口都汇到 bridge.setGizmoMode，这里统一生效）
@@ -63,13 +63,17 @@ const boot = async (): Promise<void> => {
     bridge.endLiveEdit();
     bridge.clearSelection();
     selection.enabled = value;
-    if (!value) { previousHelpers = lightHelpers.isEnabled(); }
+    if (!value) {
+      previousHelpers = lightHelpers.isEnabled();
+    }
     lightHelpers.setEnabled(value ? previousHelpers : false);
   };
 
   // 全局快捷键：F 聚焦 / Del 删除 / Ctrl+D 复制 / Ctrl+Z|Shift 撤销重做 / Ctrl+S 保存
   window.addEventListener('keydown', (ev: KeyboardEvent) => {
-    if (!editing) { return; }
+    if (!editing) {
+      return;
+    }
     const target = ev.target as HTMLElement;
     if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') {
       return;
@@ -128,7 +132,10 @@ const boot = async (): Promise<void> => {
   app.mount(root);
 
   // dev-only：编辑器调试口（冒烟脚本/控制台直接读引擎态 + 编辑服务）
-  if (import.meta.env.DEV || (window.__scene3dOffline && new URLSearchParams(window.location.search).get('debug') === '1')) {
+  if (
+    import.meta.env.DEV ||
+    (window.__scene3dOffline && new URLSearchParams(window.location.search).get('debug') === '1')
+  ) {
     const dbg = window as unknown as Record<string, unknown>;
     dbg.__scene3d = handle;
     dbg.__scene3dEdit = { bridge, materialLib, save, selection, gizmo, lightHelpers };

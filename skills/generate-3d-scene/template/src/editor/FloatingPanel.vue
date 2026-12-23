@@ -1,16 +1,13 @@
-<script setup lang="ts">
+<!--
+edit/FloatingPanel — 浮动面板外壳（材质素材 / 编辑材质球共用）
 
-/**
- * edit/FloatingPanel — 浮动面板外壳（材质素材 / 编辑材质球共用）
- *
- * 浮在场景之上、**无全屏遮罩**（不挡场景交互）；标题栏作拖拽把手，可任意移位；
- * 默认位置由调用方经 `defaultDockPos` 给出（并排错开、互不重叠）。纯呈现层。
- * 经 Teleport 挂到 `.edit-scope` 顶层——避开右侧属性面板 backdrop-filter 的
- * containing-block / overflow 裁剪，同时继承 --ed-* 设计令牌。
- */
-import {
-  nextTick, onBeforeUnmount, onMounted, ref,
-} from 'vue';
+浮在场景之上、**无全屏遮罩**（不挡场景交互）；标题栏作拖拽把手，可任意移位；
+默认位置由调用方经 `defaultDockPos` 给出（并排错开、互不重叠）。纯呈现层。
+经 Teleport 挂到 `.edit-scope` 顶层——避开右侧属性面板 backdrop-filter 的
+containing-block / overflow 裁剪，同时继承 —ed-* 设计令牌。
+ -->
+<script setup lang="ts">
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 
 const props = defineProps<{ title: string; x: number; y: number; width?: number }>();
 const emit = defineEmits<{ (e: 'close'): void }>();
@@ -25,9 +22,7 @@ const clamp = async (): Promise<void> => {
   const h = root.value ? root.value.offsetHeight : 400;
   const maxX = Math.max(0, window.innerWidth - width);
   const minX = Math.min(0, window.innerWidth - 60);
-  const maxY = h <= window.innerHeight
-    ? Math.max(0, window.innerHeight - h)
-    : Math.max(0, window.innerHeight - 40);
+  const maxY = h <= window.innerHeight ? Math.max(0, window.innerHeight - h) : Math.max(0, window.innerHeight - 40);
   let { x, y } = pos.value;
   x = Math.min(Math.max(x, minX), maxX);
   y = Math.min(Math.max(y, 0), maxY);
@@ -79,24 +74,10 @@ onBeforeUnmount(() => {
 
 <template>
   <Teleport to=".edit-scope">
-    <div
-      ref="root"
-      class="fpanel"
-      :style="{ left: pos.x + 'px', top: pos.y + 'px', width: width + 'px' }"
-    >
-      <div
-        class="fpanel__head"
-        @pointerdown="onDown"
-      >
+    <div ref="root" class="fpanel" :style="{ left: pos.x + 'px', top: pos.y + 'px', width: width + 'px' }">
+      <div class="fpanel__head" @pointerdown="onDown">
         <span class="fpanel__title">{{ title }}</span>
-        <button
-          class="fpanel__close"
-          title="关闭"
-          @pointerdown.stop
-          @click="emit('close')"
-        >
-          ✕
-        </button>
+        <button class="fpanel__close" title="关闭" @pointerdown.stop @click="emit('close')">✕</button>
       </div>
       <div class="fpanel__body">
         <slot />

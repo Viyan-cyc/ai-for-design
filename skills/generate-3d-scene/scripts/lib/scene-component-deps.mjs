@@ -60,7 +60,7 @@ export function addSceneComponentPeers(dependencies = {}, manifest) {
   return result;
 }
 
-export function enableSceneComponents(workspace, archive, pkg) {
+export function enableSceneComponents(workspace, archive, pkg, stage) {
   const current = pkg.dependencies?.[componentName];
   const manifest = current ? existingManifest(workspace, current) : readArchiveManifest(archive);
   const dependencies = addSceneComponentPeers(pkg.dependencies, manifest);
@@ -73,8 +73,11 @@ export function enableSceneComponents(workspace, archive, pkg) {
         throw new Error('组件包与已有文件冲突：' + destination);
       }
     } else {
+      if (stage) stage(destination, readFileSync(archive));
+      else {
       mkdirSync(dirname(destination), { recursive: true });
       copyFileSync(archive, destination, constants.COPYFILE_EXCL);
+      }
     }
     dependencies[componentName] = 'file:./vendor/' + filename;
   }

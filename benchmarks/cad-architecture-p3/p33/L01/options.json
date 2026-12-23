@@ -1,0 +1,25 @@
+{
+  "id": "L01",
+  "version": 1,
+  "wallWidth": 0.2,
+  "levels": [
+    {
+      "id": "L1",
+      "name": "1 层",
+      "height": 3,
+      "elevation": 0
+    }
+  ],
+  "layerMap": {
+    "WALL": "wall",
+    "DOOR": "door",
+    "WINDOW": "window"
+  },
+  "heightDefaults": {
+    "wall": 3,
+    "door": 2.1,
+    "window": 1.2,
+    "sill": 0.9
+  },
+  "fragment": true
+}

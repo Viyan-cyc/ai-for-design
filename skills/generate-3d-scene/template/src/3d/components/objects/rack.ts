@@ -39,8 +39,11 @@ const buildRack = (node: SceneNode): THREE.Group => {
   const shell = new THREE.MeshStandardMaterial({ color: bodyColor, metalness: 0.6, roughness: 0.45 });
   const frame = new THREE.MeshStandardMaterial({ color: '#20242a', metalness: 0.55, roughness: 0.5 });
   const doorMesh = new THREE.MeshStandardMaterial({
-    color: '#14161a', metalness: 0.35, roughness: 0.7,
-    transparent: true, opacity: 0.88,
+    color: '#14161a',
+    metalness: 0.35,
+    roughness: 0.7,
+    transparent: true,
+    opacity: 0.88,
   });
   const panel = new THREE.MeshStandardMaterial({ color: '#565c66', metalness: 0.3, roughness: 0.55 });
 
@@ -105,14 +108,14 @@ const buildRack = (node: SceneNode): THREE.Group => {
     // 前面板细节：左把手条 + 右通风槽
     const ear = new THREE.Mesh(new THREE.BoxGeometry(0.015, bayH - 0.06, 0.015), frame);
     ear.name = `server_${i + 1}_ear`;
-    ear.position.set(-hw + 0.09, y + bayH / 2 - 0.05, -hd + 0.10);
+    ear.position.set(-hw + 0.09, y + bayH / 2 - 0.05, -hd + 0.1);
     group.add(ear);
     const vent = new THREE.Mesh(
       new THREE.BoxGeometry(0.16, bayH - 0.08, 0.008),
       new THREE.MeshStandardMaterial({ color: '#26292f', roughness: 0.8 }),
     );
     vent.name = `server_${i + 1}_vent`;
-    vent.position.set(hw - 0.16, y + bayH / 2 - 0.05, -hd + 0.10);
+    vent.position.set(hw - 0.16, y + bayH / 2 - 0.05, -hd + 0.1);
     group.add(vent);
     // 状态灯：绿常亮 + 红一颗（顶部服务器 = 告警位）
     const isAlarm = i === rows - 1;
@@ -125,14 +128,16 @@ const buildRack = (node: SceneNode): THREE.Group => {
       }),
     );
     lamp.name = `server_${i + 1}_lamp`;
-    lamp.position.set(-hw + 0.13, y + bayH / 2 - 0.02, -hd + 0.10);
+    lamp.position.set(-hw + 0.13, y + bayH / 2 - 0.02, -hd + 0.1);
     group.add(lamp);
   }
 
   // ── 底脚 ×4
   for (const [x, z, name] of [
-    [-hw + 0.06, -hd + 0.06, 'fl'], [hw - 0.06, -hd + 0.06, 'fr'],
-    [-hw + 0.06, hd - 0.06, 'bl'], [hw - 0.06, hd - 0.06, 'br'],
+    [-hw + 0.06, -hd + 0.06, 'fl'],
+    [hw - 0.06, -hd + 0.06, 'fr'],
+    [-hw + 0.06, hd - 0.06, 'bl'],
+    [hw - 0.06, hd - 0.06, 'br'],
   ] as const) {
     const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, 0.05, 10), frame);
     foot.name = `foot_${name}`;

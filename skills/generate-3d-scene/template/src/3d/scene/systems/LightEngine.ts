@@ -8,16 +8,14 @@ const createLight = (config: LightConfig): THREE.Light => {
   let light: THREE.Light;
   switch (config.type) {
     case 'DirectionalLight': {
-      const d = new THREE.DirectionalLight(
-        new THREE.Color(config.color ?? '#ffffff'),
-        config.intensity,
-      );
+      const d = new THREE.DirectionalLight(new THREE.Color(config.color ?? '#ffffff'), config.intensity);
       if (config.target) {
         d.target.position.set(...config.target);
       }
       light = d;
       break;
-    } case 'AmbientLight':
+    }
+    case 'AmbientLight':
       light = new THREE.AmbientLight(new THREE.Color(config.color ?? '#ffffff'), config.intensity);
       break;
     case 'PointLight':
@@ -62,7 +60,7 @@ const createLight = (config: LightConfig): THREE.Light => {
       break;
     }
     default:
-      console.warn(`[LightEngine] 未知灯光类型: ${(config).type}，退化为环境光`);
+      console.warn(`[LightEngine] 未知灯光类型: ${config.type}，退化为环境光`);
       light = new THREE.AmbientLight(0xffffff, config.intensity);
   }
   return light;
@@ -118,7 +116,11 @@ export class LightEngine {
   /** id → 当前配置（serialize 回写用） */
   private configs = new Map<string, LightConfig>();
 
-  constructor(private scene: THREE.Scene, configs: LightConfig[], public defaultShadowMapSize = 512) {
+  constructor(
+    private scene: THREE.Scene,
+    configs: LightConfig[],
+    public defaultShadowMapSize = 512,
+  ) {
     configs.forEach((c) => this.addLight(c));
   }
 
@@ -217,13 +219,11 @@ export class LightEngine {
       light.groundColor = new THREE.Color(patch.groundColor);
       config.groundColor = patch.groundColor;
     }
-    if (patch.distance !== undefined
-      && (light instanceof THREE.PointLight || light instanceof THREE.SpotLight)) {
+    if (patch.distance !== undefined && (light instanceof THREE.PointLight || light instanceof THREE.SpotLight)) {
       light.distance = patch.distance;
       config.distance = patch.distance;
     }
-    if (patch.decay !== undefined
-      && (light instanceof THREE.PointLight || light instanceof THREE.SpotLight)) {
+    if (patch.decay !== undefined && (light instanceof THREE.PointLight || light instanceof THREE.SpotLight)) {
       light.decay = patch.decay;
       config.decay = patch.decay;
     }
@@ -243,15 +243,17 @@ export class LightEngine {
       light.height = patch.height;
       config.height = patch.height;
     }
-    if (patch.castShadow !== undefined
-      || patch.shadowMapSize !== undefined
-      || patch.shadowBias !== undefined
-      || patch.shadowCameraNear !== undefined
-      || patch.shadowCameraFar !== undefined
-      || patch.shadowCameraLeft !== undefined
-      || patch.shadowCameraRight !== undefined
-      || patch.shadowCameraTop !== undefined
-      || patch.shadowCameraBottom !== undefined) {
+    if (
+      patch.castShadow !== undefined ||
+      patch.shadowMapSize !== undefined ||
+      patch.shadowBias !== undefined ||
+      patch.shadowCameraNear !== undefined ||
+      patch.shadowCameraFar !== undefined ||
+      patch.shadowCameraLeft !== undefined ||
+      patch.shadowCameraRight !== undefined ||
+      patch.shadowCameraTop !== undefined ||
+      patch.shadowCameraBottom !== undefined
+    ) {
       applyShadowParams(light, patch);
       if (patch.castShadow !== undefined) {
         config.castShadow = patch.castShadow;

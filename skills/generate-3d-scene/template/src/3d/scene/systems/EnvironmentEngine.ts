@@ -22,14 +22,11 @@ export class EnvironmentEngine {
    * PMREM 生成器工厂（测试缝：Node 无 WebGL 时注入计数 fake；
    * 生产缺省走真 THREE.PMREMGenerator）。
    */
-  pmremFactory: (renderer: THREE.WebGLRenderer) => THREE.PMREMGenerator = (renderer) => new THREE.PMREMGenerator(renderer);
+  pmremFactory: (renderer: THREE.WebGLRenderer) => THREE.PMREMGenerator = (renderer) =>
+    new THREE.PMREMGenerator(renderer);
 
   /** 应用环境配置（scene.environment；null = 关闭环境光） */
-  async apply(
-    renderer: THREE.WebGLRenderer,
-    scene: THREE.Scene,
-    env: { intensity: number } | null,
-  ): Promise<void> {
+  async apply(renderer: THREE.WebGLRenderer, scene: THREE.Scene, env: { intensity: number } | null): Promise<void> {
     if (!env) {
       // 关闭：释放持有贴图（下次重开重建）
       if (this.currentEnv) {

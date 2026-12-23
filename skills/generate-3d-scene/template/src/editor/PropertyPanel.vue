@@ -14,18 +14,11 @@ import { vNumberDisplay, displayNumber } from './number-display';
  * 所有改动经 bridge.commitLive 即时应用；滑条 = range + number 双绑定。
  * v3：物体遍历用 handle.serialize() 的分组字典（type=分组 key）。
  */
-import {
-  computed, nextTick, ref, watch,
-} from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import * as THREE from 'three';
 import type { Bridge } from './Bridge';
-import {
-  applyPatches, computeAlign, computeDistribute,
-  type AlignAxis, type AlignMode,
-} from './AlignmentService';
-import type {
-  ControlsConfig, LightConfig, SceneData, SceneNode,
-} from '../3d/scene/types';
+import { applyPatches, computeAlign, computeDistribute, type AlignAxis, type AlignMode } from './AlignmentService';
+import type { ControlsConfig, LightConfig, SceneData, SceneNode } from '../3d/scene/types';
 import { findBySlotKey } from '../3d/scene/index';
 import { RESERVED_KEYS } from '../3d/scene/types';
 import type { LightHelperService } from './LightHelperService';
@@ -48,6 +41,10 @@ props.bridge.onState((s) => {
   state.value = s;
 });
 
+const policy = computed(() => {
+  void state.value;
+  return props.bridge.getEditCapabilities();
+});
 const anchorId = computed<string | null>(() => {
   const sel = state.value.selection;
   const last = sel[sel.length - 1];
@@ -132,7 +129,15 @@ const findNode = (id: string | null): { type: string; node: SceneNode } | null =
 
 // ---- 变换 ----
 const draft = ref({
-  px: 0, py: 0, pz: 0, rx: 0, ry: 0, rz: 0, sx: 1, sy: 1, sz: 1,
+  px: 0,
+  py: 0,
+  pz: 0,
+  rx: 0,
+  ry: 0,
+  rz: 0,
+  sx: 1,
+  sy: 1,
+  sz: 1,
 });
 
 /** 槽位态当前局部 transform（selectedSlot 的 slots[key]；无则 null） */
@@ -143,11 +148,13 @@ const slotTransform = () => {
   }
   const root = props.bridge.handle.internals.sceneEngine.getObject(s.nodeId);
   const mesh = root ? findBySlotKey(root, s.slotKey) : null;
-  return mesh ? {
-    position: mesh.position.toArray(),
-    rotation: [mesh.rotation.x, mesh.rotation.y, mesh.rotation.z],
-    scale: mesh.scale.toArray(),
-  } : null;
+  return mesh
+    ? {
+        position: mesh.position.toArray(),
+        rotation: [mesh.rotation.x, mesh.rotation.y, mesh.rotation.z],
+        scale: mesh.scale.toArray(),
+      }
+    : null;
 };
 
 const loadTransform = (_id: string | null): void => {
@@ -199,9 +206,17 @@ props.bridge.onState(() => {
   if (st) {
     const p = st.position ?? [0, 0, 0];
     const d = draft.value;
-    if ((p[0] ?? 0) !== d.px || (p[1] ?? 0) !== d.py || (p[2] ?? 0) !== d.pz
-      || st.rotation[0] !== d.rx || st.rotation[1] !== d.ry || st.rotation[2] !== d.rz
-      || st.scale[0] !== d.sx || st.scale[1] !== d.sy || st.scale[2] !== d.sz) {
+    if (
+      (p[0] ?? 0) !== d.px ||
+      (p[1] ?? 0) !== d.py ||
+      (p[2] ?? 0) !== d.pz ||
+      st.rotation[0] !== d.rx ||
+      st.rotation[1] !== d.ry ||
+      st.rotation[2] !== d.rz ||
+      st.scale[0] !== d.sx ||
+      st.scale[1] !== d.sy ||
+      st.scale[2] !== d.sz
+    ) {
       loadTransform(anchorId.value);
     }
     return;
@@ -216,10 +231,17 @@ props.bridge.onState(() => {
     const sx = typeof s === 'number' ? s : (s?.[0] ?? 1);
     const sy = typeof s === 'number' ? s : (s?.[1] ?? 1);
     const sz = typeof s === 'number' ? s : (s?.[2] ?? 1);
-    if (p[0] !== d.px || p[1] !== d.py || p[2] !== d.pz
-      || (r[0] ?? 0) !== d.rx || (r[1] ?? 0) !== d.ry
-      || (r[2] ?? 0) !== d.rz
-      || sx !== d.sx || sy !== d.sy || sz !== d.sz) {
+    if (
+      p[0] !== d.px ||
+      p[1] !== d.py ||
+      p[2] !== d.pz ||
+      (r[0] ?? 0) !== d.rx ||
+      (r[1] ?? 0) !== d.ry ||
+      (r[2] ?? 0) !== d.rz ||
+      sx !== d.sx ||
+      sy !== d.sy ||
+      sz !== d.sz
+    ) {
       loadTransform(anchorId.value);
     }
   }
@@ -227,7 +249,7 @@ props.bridge.onState(() => {
 
 const applyTransform = (): void => {
   const id = anchorId.value;
-  if (!id || props.bridge.isLocked(id)) {
+  if (!id || policy.value.fixed || props.bridge.isLocked(id)) {
     return;
   }
   const d = draft.value;
@@ -261,12 +283,14 @@ const applyTransform = (): void => {
   }
   props.bridge.commitLive('变换属性', () => {
     props.bridge.handle.update({
-      [type]: [{
-        id,
-        position: [d.px, d.py, d.pz],
-        rotation: [d.rx, d.ry, d.rz],
-        scale: [d.sx, d.sy, d.sz],
-      }],
+      [type]: [
+        {
+          id,
+          position: [d.px, d.py, d.pz],
+          rotation: [d.rx, d.ry, d.rz],
+          scale: [d.sx, d.sy, d.sz],
+        },
+      ],
     });
   });
 };
@@ -345,8 +369,11 @@ const applyScene = (): void => {
         environment: d.envIntensity > 0 ? { intensity: d.envIntensity } : null,
         fog: d.fogEnabled
           ? {
-            type: 'linear', color: d.fogColor, near: d.fogNear, far: d.fogFar,
-          }
+              type: 'linear',
+              color: d.fogColor,
+              near: d.fogNear,
+              far: d.fogFar,
+            }
           : null,
       },
     });
@@ -366,28 +393,35 @@ const camDraft = ref({
   near: 0.1,
   far: 2000,
 });
-watch(() => snap.value?.camera, () => {
-  const c = snap.value?.camera;
-  if (c) {
-    camDraft.value = {
-      type: c.type ?? 'PerspectiveCamera',
-      positionX: c.position[0],
-      positionY: c.position[1],
-      positionZ: c.position[2],
-      lookAtX: c.lookAt[0] ?? 0,
-      lookAtY: c.lookAt[1] ?? 0,
-      lookAtZ: c.lookAt[2] ?? 0,
-      fov: c.fov ?? 50,
-      near: c.near ?? 0.1,
-      far: c.far ?? 2000,
-    };
-  }
-}, { immediate: true });
+watch(
+  () => snap.value?.camera,
+  () => {
+    const c = snap.value?.camera;
+    if (c) {
+      camDraft.value = {
+        type: c.type ?? 'PerspectiveCamera',
+        positionX: c.position[0],
+        positionY: c.position[1],
+        positionZ: c.position[2],
+        lookAtX: c.lookAt[0] ?? 0,
+        lookAtY: c.lookAt[1] ?? 0,
+        lookAtZ: c.lookAt[2] ?? 0,
+        fov: c.fov ?? 50,
+        near: c.near ?? 0.1,
+        far: c.far ?? 2000,
+      };
+    }
+  },
+  { immediate: true },
+);
 
 const applyCamera = (): void => {
   const d = camDraft.value;
-  if (![d.positionX, d.positionY, d.positionZ, d.lookAtX, d.lookAtY, d.lookAtZ, d.fov, d.near, d.far]
-    .every((v) => Number.isFinite(v))) {
+  if (
+    ![d.positionX, d.positionY, d.positionZ, d.lookAtX, d.lookAtY, d.lookAtZ, d.fov, d.near, d.far].every((v) =>
+      Number.isFinite(v),
+    )
+  ) {
     return;
   }
   props.bridge.commitLive('相机', () => {
@@ -411,7 +445,12 @@ const focalSupported = computed(() => {
 });
 const focalValue = computed(() => focalFromFov(camDraft.value.fov));
 const focalError = ref('');
-watch(() => [camDraft.value.type, camDraft.value.fov], () => { focalError.value = ''; });
+watch(
+  () => [camDraft.value.type, camDraft.value.fov],
+  () => {
+    focalError.value = '';
+  },
+);
 const applyFocal = (event: Event): void => {
   const input = event.target as HTMLInputElement;
   const text = input.value.trim();
@@ -421,7 +460,9 @@ const applyFocal = (event: Event): void => {
     return;
   }
   // The unrounded derived value is the editing baseline; do not round-trip an unchanged FOV.
-  if (Number(text) === focalValue.value) return;
+  if (Number(text) === focalValue.value) {
+    return;
+  }
   const fov = fovFromFocal(Number(text));
   if (fov === null) {
     input.value = focalValue.value === null ? '' : String(focalValue.value);
@@ -517,12 +558,16 @@ const loadLight = (): void => {
   };
 };
 
-watch(lights, () => {
-  if (!activeLightId.value || !lights.value.some((l) => l.id === activeLightId.value)) {
-    activeLightId.value = lights.value[0]?.id ?? null;
-  }
-  loadLight();
-}, { immediate: true });
+watch(
+  lights,
+  () => {
+    if (!activeLightId.value || !lights.value.some((l) => l.id === activeLightId.value)) {
+      activeLightId.value = lights.value[0]?.id ?? null;
+    }
+    loadLight();
+  },
+  { immediate: true },
+);
 watch(activeLightId, () => {
   loadLight();
   props.lightHelpers.focus(activeLightId.value);
@@ -534,7 +579,10 @@ const buildLightConfig = (id: string): LightConfig => {
   const d = lightDraft.value;
   const type = activeLight.value?.type ?? d.type;
   const base: LightConfig = {
-    id, type, intensity: d.intensity, color: d.color,
+    id,
+    type,
+    intensity: d.intensity,
+    color: d.color,
   };
   if (type !== 'AmbientLight') {
     base.position = [d.positionX, d.positionY, d.positionZ];
@@ -579,12 +627,37 @@ const applyLight = (): void => {
     return;
   }
   const d = lightDraft.value;
-  if (![d.targetX, d.targetY, d.targetZ, d.intensity, d.positionX, d.positionY, d.positionZ, d.distance, d.decay, d.angle, d.penumbra, d.width, d.height, d.shadowMapSize, d.shadowBias, d.shadowCameraNear, d.shadowCameraFar, d.shadowCameraLeft, d.shadowCameraRight, d.shadowCameraTop, d.shadowCameraBottom]
-    .every((v) => Number.isFinite(v))) {
+  if (
+    ![
+      d.targetX,
+      d.targetY,
+      d.targetZ,
+      d.intensity,
+      d.positionX,
+      d.positionY,
+      d.positionZ,
+      d.distance,
+      d.decay,
+      d.angle,
+      d.penumbra,
+      d.width,
+      d.height,
+      d.shadowMapSize,
+      d.shadowBias,
+      d.shadowCameraNear,
+      d.shadowCameraFar,
+      d.shadowCameraLeft,
+      d.shadowCameraRight,
+      d.shadowCameraTop,
+      d.shadowCameraBottom,
+    ].every((v) => Number.isFinite(v))
+  ) {
     return;
   }
   props.bridge.commitLive('灯光参数', () => {
-    props.bridge.handle.update({ lights: props.bridge.handle.serialize().lights.map((l) => (l.id === lid ? buildLightConfig(lid) : l)) });
+    props.bridge.handle.update({
+      lights: props.bridge.handle.serialize().lights.map((l) => (l.id === lid ? buildLightConfig(lid) : l)),
+    });
   });
 };
 
@@ -605,19 +678,42 @@ const addLight = (type: LightConfig['type']): void => {
   const preset: LightConfig = {
     AmbientLight: { id, type, intensity: 0.4 },
     DirectionalLight: {
-      id, type, intensity: 2, position: pos(6, 10, 4),
+      id,
+      type,
+      intensity: 2,
+      position: pos(6, 10, 4),
     },
     HemisphereLight: {
-      id, type, intensity: 1, position: pos(0, 10, 0),
+      id,
+      type,
+      intensity: 1,
+      position: pos(0, 10, 0),
     },
     PointLight: {
-      id, type, intensity: 20, position: pos(0, 3, 0), distance: 0, decay: 2,
+      id,
+      type,
+      intensity: 20,
+      position: pos(0, 3, 0),
+      distance: 0,
+      decay: 2,
     },
     SpotLight: {
-      id, type, intensity: 100, position: pos(0, 6, 0), angle: Math.PI / 6, penumbra: 0, distance: 0, decay: 2,
+      id,
+      type,
+      intensity: 100,
+      position: pos(0, 6, 0),
+      angle: Math.PI / 6,
+      penumbra: 0,
+      distance: 0,
+      decay: 2,
     },
     RectAreaLight: {
-      id, type, intensity: 5, position: pos(0, 3, 3), width: 2, height: 2,
+      id,
+      type,
+      intensity: 5,
+      position: pos(0, 3, 3),
+      width: 2,
+      height: 2,
     },
   }[type];
   props.bridge.commit(`添加${type}`, () => {
@@ -655,24 +751,30 @@ const ctrlDraft = ref({
   maxPolarAngle: Math.PI,
   zoomSpeed: 1,
 });
-watch(() => snap.value?.controls, (c: ControlsConfig | undefined) => {
-  if (c) {
-    ctrlDraft.value = {
-      minDistance: c.minDistance ?? 5,
-      maxDistance: c.maxDistance ?? 200,
-      autoRotate: c.autoRotate ?? false,
-      autoRotateSpeed: c.autoRotateSpeed ?? 2,
-      enableDamping: c.enableDamping ?? true,
-      dampingFactor: c.dampingFactor ?? 0.08,
-      maxPolarAngle: c.maxPolarAngle ?? Math.PI,
-      zoomSpeed: c.zoomSpeed ?? 1,
-    };
-  }
-}, { immediate: true });
+watch(
+  () => snap.value?.controls,
+  (c: ControlsConfig | undefined) => {
+    if (c) {
+      ctrlDraft.value = {
+        minDistance: c.minDistance ?? 5,
+        maxDistance: c.maxDistance ?? 200,
+        autoRotate: c.autoRotate ?? false,
+        autoRotateSpeed: c.autoRotateSpeed ?? 2,
+        enableDamping: c.enableDamping ?? true,
+        dampingFactor: c.dampingFactor ?? 0.08,
+        maxPolarAngle: c.maxPolarAngle ?? Math.PI,
+        zoomSpeed: c.zoomSpeed ?? 1,
+      };
+    }
+  },
+  { immediate: true },
+);
 
 const applyControls = (): void => {
   const d = ctrlDraft.value;
-  if (![d.minDistance, d.maxDistance, d.autoRotateSpeed, d.dampingFactor, d.zoomSpeed].every((v) => Number.isFinite(v))) {
+  if (
+    ![d.minDistance, d.maxDistance, d.autoRotateSpeed, d.dampingFactor, d.zoomSpeed].every((v) => Number.isFinite(v))
+  ) {
     return;
   }
   props.bridge.commitLive('控制器', () => {
@@ -714,10 +816,7 @@ const currentBbox = computed(() => {
   if (slotInfo.value) {
     // 子网格选中态：mesh 自己的世界包围盒
     const i = slotInfo.value;
-    return new THREE.Box3(
-      new THREE.Vector3(...i.bboxMin),
-      new THREE.Vector3(...i.bboxMax),
-    );
+    return new THREE.Box3(new THREE.Vector3(...i.bboxMin), new THREE.Vector3(...i.bboxMax));
   }
   const id = anchorId.value;
   return id ? props.bridge.getBbox(id) : null;
@@ -734,16 +833,33 @@ const bboxText = computed(() => {
 
 // ---- Tab 页签：物体页（选中相关）/ 场景页（全局配置） ----
 const activeTab = ref<'object' | 'scene'>('scene');
-watch(() => state.value.selectedSurface, id => { if (id) activeTab.value = 'object'; });
-const surface = computed(() => { void state.value; return props.bridge.handle.surfaces?.list().find(item => item.id === state.value.selectedSurface); });
-const surfaceShadow = computed(() => { void state.value; return props.bridge.handle.surfaces?.list().find(item => item.id === `${state.value.selectedSurface}:shadow`); });
+watch(
+  () => state.value.selectedSurface,
+  (id) => {
+    if (id) {
+      activeTab.value = 'object';
+    }
+  },
+);
+const surface = computed(() => {
+  void state.value;
+  return props.bridge.handle.surfaces?.list().find((item) => item.id === state.value.selectedSurface);
+});
+const surfaceShadow = computed(() => {
+  void state.value;
+  return props.bridge.handle.surfaces?.list().find((item) => item.id === `${state.value.selectedSurface}:shadow`);
+});
 const updateSurfaceShadow = (visible: boolean): void => {
   const id = surfaceShadow.value?.id;
-  if (id) props.bridge.commit('建筑投影', () => props.bridge.handle.surfaces?.update(id, { visible }));
+  if (id) {
+    props.bridge.commit('建筑投影', () => props.bridge.handle.surfaces?.update(id, { visible }));
+  }
 };
 const updateSurface = (patch: { color?: string; visible?: boolean }): void => {
   const id = state.value.selectedSurface;
-  if (id) props.bridge.commitLive(`整体外观:${id}`, () => props.bridge.handle.surfaces?.update(id, patch));
+  if (id) {
+    props.bridge.commitLive(`整体外观:${id}`, () => props.bridge.handle.surfaces?.update(id, patch));
+  }
 };
 const selectLight = async (id: string): Promise<void> => {
   if (!lights.value.some((light) => light.id === id)) {
@@ -758,9 +874,13 @@ const selectLight = async (id: string): Promise<void> => {
 defineExpose({ selectLight });
 
 /** 选中物体自动切物体页；选中清空自动回场景页（用户手动切页后不强制跳，直到选中态再次变化） */
-watch(selectionCount, (n) => {
-  activeTab.value = n > 0 || state.value.selectedSurface ? 'object' : 'scene';
-}, { immediate: true });
+watch(
+  selectionCount,
+  (n) => {
+    activeTab.value = n > 0 || state.value.selectedSurface ? 'object' : 'scene';
+  },
+  { immediate: true },
+);
 
 // ---- 材质浮动面板（⊞ 材质素材 / ⚙ 编辑材质球 / 点条目编辑 inline）----
 // 排队模型：谁先出现谁贴右栏左缘，后出现的往左排（互不重叠）；
@@ -820,25 +940,28 @@ watch(anchorId, () => {
 
 // 槽位间切换（同物体，anchorId 不变）：编辑面板开着时跟随新槽位（内容更新不关闭）——
 // 树行/视口点选的 selectedSlot 变化没有其他入口会同步 editSlotKey
-watch(() => state.value.selectedSlot, (slot) => {
-  if (paletteOpen.value) {
-    paletteSlotKey.value = slot?.nodeId === anchorId.value ? slot.slotKey : null;
-  }
-  props.bridge.endLiveEdit();
-  if (!slot && editOpen.value && editMatId.value === null) {
-    editSlotKey.value = null;
-  }
-  if (!editOpen.value || editMatId.value !== null || !slot) {
-    return;
-  }
-  if (slot.nodeId !== anchorId.value) {
-    closeEdit();
-    return;
-  }
-  if (editSlotKey.value !== slot.slotKey) {
-    editSlotKey.value = slot.slotKey;
-  }
-});
+watch(
+  () => state.value.selectedSlot,
+  (slot) => {
+    if (paletteOpen.value) {
+      paletteSlotKey.value = slot?.nodeId === anchorId.value ? slot.slotKey : null;
+    }
+    props.bridge.endLiveEdit();
+    if (!slot && editOpen.value && editMatId.value === null) {
+      editSlotKey.value = null;
+    }
+    if (!editOpen.value || editMatId.value !== null || !slot) {
+      return;
+    }
+    if (slot.nodeId !== anchorId.value) {
+      closeEdit();
+      return;
+    }
+    if (editSlotKey.value !== slot.slotKey) {
+      editSlotKey.value = slot.slotKey;
+    }
+  },
+);
 
 /** 各面板的排队槽位：先开着的不动，后出现的排到队列末尾（往左一格） */
 const paletteSlot = ref(0);
@@ -846,10 +969,10 @@ const editSlot = ref(0);
 watch([paletteOpen, editOpen], ([p, e], [prevP, prevE]) => {
   // 先→后顺序 = 开启时刻序；用「当前已占的最大槽 + 1」给新开面板分槽
   if (p && !prevP) {
-    paletteSlot.value = (editOpen.value ? editSlot.value + 1 : 0);
+    paletteSlot.value = editOpen.value ? editSlot.value + 1 : 0;
   }
   if (e && !prevE) {
-    editSlot.value = (paletteOpen.value ? paletteSlot.value + 1 : 0);
+    editSlot.value = paletteOpen.value ? paletteSlot.value + 1 : 0;
   }
 });
 const palettePos = computed(() => defaultDockPos(paletteSlot.value, PANEL_W));
@@ -860,18 +983,10 @@ const modalPos = computed(() => defaultDockPos(editSlot.value, PANEL_W));
   <div class="pp">
     <!-- Tab 页签 -->
     <div class="pp__tabs">
-      <button
-        class="pp__tab"
-        :class="{ 'pp__tab--on': activeTab === 'object' }"
-        @click="activeTab = 'object'"
-      >
+      <button class="pp__tab" :class="{ 'pp__tab--on': activeTab === 'object' }" @click="activeTab = 'object'">
         物体
       </button>
-      <button
-        class="pp__tab"
-        :class="{ 'pp__tab--on': activeTab === 'scene' }"
-        @click="activeTab = 'scene'"
-      >
+      <button class="pp__tab" :class="{ 'pp__tab--on': activeTab === 'scene' }" @click="activeTab = 'scene'">
         场景
       </button>
     </div>
@@ -882,269 +997,287 @@ const modalPos = computed(() => defaultDockPos(editSlot.value, PANEL_W));
         <div class="ed-sec__t">{{ surface.name }}</div>
         <p v-if="surface.locked" class="ed-label">对象已锁定，请在模型列表解锁后修改。</p>
         <fieldset :disabled="surface.locked" class="pp__editable">
-        <label class="ed-row"><input type="checkbox" :checked="surface.visible" @change="updateSurface({ visible: ($event.target as HTMLInputElement).checked })"> 显示</label>
-        <div v-if="surface.colorEditable !== false" class="ed-row"><span class="ed-label">颜色</span><ColorInput :key="surface.id" label="图层颜色" :model-value="surface.color ?? '#ffffff'" @update:model-value="updateSurface({ color: $event })" @begin="bridge.beginLiveEdit()" @end="bridge.endLiveEdit()" /></div>
-        <label v-if="surfaceShadow" class="ed-row"><input type="checkbox" :checked="surfaceShadow.visible" :disabled="!surface.visible" @change="updateSurfaceShadow(($event.target as HTMLInputElement).checked)"> 显示投影</label>
+          <label class="ed-row"
+            ><input
+              type="checkbox"
+              :checked="surface.visible"
+              @change="updateSurface({ visible: ($event.target as HTMLInputElement).checked })"
+            />
+            显示</label
+          >
+          <div v-if="surface.colorEditable !== false" class="ed-row">
+            <span class="ed-label">颜色</span
+            ><ColorInput
+              :key="surface.id"
+              label="图层颜色"
+              :model-value="surface.color ?? '#ffffff'"
+              @update:model-value="updateSurface({ color: $event })"
+              @begin="bridge.beginLiveEdit()"
+              @end="bridge.endLiveEdit()"
+            />
+          </div>
+          <label v-if="surfaceShadow" class="ed-row"
+            ><input
+              type="checkbox"
+              :checked="surfaceShadow.visible"
+              :disabled="!surface.visible"
+              @change="updateSurfaceShadow(($event.target as HTMLInputElement).checked)"
+            />
+            显示投影</label
+          >
         </fieldset>
         <p class="ed-label">统一调整该类内容的外观。位置与形状由地理数据决定。</p>
       </section>
-      <div
-        v-else-if="selectionCount === 0"
-        class="pp__empty"
-      >
-        未选中物体（点击视口或物体树）
-      </div>
+      <div v-else-if="selectionCount === 0" class="pp__empty">未选中物体（点击视口或物体树）</div>
       <fieldset v-else :disabled="targetLocked" class="pp__editable">
         <p v-if="targetLocked" class="ed-label">对象已锁定，请先在模型树解锁。</p>
         <!-- 变换 -->
         <div class="ed-sec">
           <div class="ed-sec__t">
             变换
-            <span
-              v-if="slotTitle"
-              class="pp__hint"
-            >{{ slotTitle }}</span>
-            <span
-              v-else-if="selectionCount > 1"
-              class="pp__hint"
-            >{{ selectionCount }} 个选中（编辑基准）</span>
+            <span v-if="slotTitle" class="pp__hint">{{ slotTitle }}</span>
+            <span v-else-if="selectionCount > 1" class="pp__hint">{{ selectionCount }} 个选中（编辑基准）</span>
           </div>
 
           <!-- 子网格选中态：可编辑局部变换（写 slots[key]，M3）——蒙皮网格置灰（对蒙皮顶点无效） -->
+          <p v-if="policy.protectedNode" class="pp__hint">
+            {{ policy.fixed ? '结构或局部变换已锁定' : '仅可水平移动、绕 Y 轴旋转' }}
+          </p>
           <template v-if="slotInfo">
             <div class="ed-row">
               <span class="ed-label pp__ax">位置</span>
               <div class="pp__row3">
-                <input v-number-display="draft.px"
+                <input
+                  v-number-display="draft.px"
                   v-model.number="draft.px"
                   type="number"
                   step="0.1"
-                  :disabled="slotIsSkinned"
+                  :disabled="policy.fixed || slotIsSkinned"
                   @input="applyTransform"
-                >
-                <input v-number-display="draft.py"
+                />
+                <input
+                  v-number-display="draft.py"
                   v-model.number="draft.py"
                   type="number"
                   step="0.1"
-                  :disabled="slotIsSkinned"
+                  :disabled="policy.fixed || slotIsSkinned"
                   @input="applyTransform"
-                >
-                <input v-number-display="draft.pz"
+                />
+                <input
+                  v-number-display="draft.pz"
                   v-model.number="draft.pz"
                   type="number"
                   step="0.1"
-                  :disabled="slotIsSkinned"
+                  :disabled="policy.fixed || slotIsSkinned"
                   @input="applyTransform"
-                >
+                />
               </div>
             </div>
             <div class="ed-row">
               <span class="ed-label pp__ax">旋转</span>
               <div class="pp__row3">
-                <input v-number-display="draft.rx"
+                <input
+                  v-number-display="draft.rx"
                   v-model.number="draft.rx"
                   type="number"
                   step="0.1"
-                  :disabled="slotIsSkinned"
+                  :disabled="policy.fixed || slotIsSkinned"
                   @input="applyTransform"
-                >
-                <input v-number-display="draft.ry"
+                />
+                <input
+                  v-number-display="draft.ry"
                   v-model.number="draft.ry"
                   type="number"
                   step="0.1"
-                  :disabled="slotIsSkinned"
+                  :disabled="policy.fixed || slotIsSkinned"
                   @input="applyTransform"
-                >
-                <input v-number-display="draft.rz"
+                />
+                <input
+                  v-number-display="draft.rz"
                   v-model.number="draft.rz"
                   type="number"
                   step="0.1"
-                  :disabled="slotIsSkinned"
+                  :disabled="policy.fixed || slotIsSkinned"
                   @input="applyTransform"
-                >
+                />
               </div>
             </div>
             <div class="ed-row">
               <span class="ed-label pp__ax">缩放</span>
               <div class="pp__row3">
-                <input v-number-display="draft.sx"
+                <input
+                  v-number-display="draft.sx"
                   v-model.number="draft.sx"
                   type="number"
                   step="0.1"
-                  :disabled="slotIsSkinned"
+                  :disabled="policy.fixed || slotIsSkinned"
                   @input="applyTransform"
-                >
-                <input v-number-display="draft.sy"
+                />
+                <input
+                  v-number-display="draft.sy"
                   v-model.number="draft.sy"
                   type="number"
                   step="0.1"
-                  :disabled="slotIsSkinned"
+                  :disabled="policy.fixed || slotIsSkinned"
                   @input="applyTransform"
-                >
-                <input v-number-display="draft.sz"
+                />
+                <input
+                  v-number-display="draft.sz"
                   v-model.number="draft.sz"
                   type="number"
                   step="0.1"
-                  :disabled="slotIsSkinned"
+                  :disabled="policy.fixed || slotIsSkinned"
                   @input="applyTransform"
-                >
+                />
               </div>
             </div>
-            <div
-              v-if="slotIsSkinned"
-              class="pp__hint"
-            >
+            <div v-if="slotIsSkinned" class="pp__hint">
               骨骼网格的局部变换对蒙皮顶点无效（three.js 数学），仅静态网格可调
             </div>
             <div class="ed-row">
               <span class="ed-label">材质</span>
               <span class="pp__type">{{ slotInfo.materialType }}</span>
-              <span
-                v-if="slotInfo.color"
-                class="pp__hex"
-              >{{ slotInfo.color }}</span>
+              <span v-if="slotInfo.color" class="pp__hex">{{ slotInfo.color }}</span>
             </div>
-            <div
-              v-if="bboxText"
-              class="pp__bbox"
-            >
-              包围盒 {{ bboxText }}
-            </div>
+            <div v-if="bboxText" class="pp__bbox">包围盒 {{ bboxText }}</div>
           </template>
 
           <!-- 物体级（常态）：可编辑变换 -->
           <template v-else>
-          <div class="ed-row pp__modes">
-            <button
-              class="ed-btn"
-              :class="{ 'ed-btn--active': state.gizmoMode === 'translate' }"
-              @click="setGizmoMode('translate')"
-            >
-              移动
-            </button>
-            <button
-              class="ed-btn"
-              :class="{ 'ed-btn--active': state.gizmoMode === 'rotate' }"
-              @click="setGizmoMode('rotate')"
-            >
-              旋转
-            </button>
-            <button
-              class="ed-btn"
-              :class="{ 'ed-btn--active': state.gizmoMode === 'scale' }"
-              @click="setGizmoMode('scale')"
-            >
-              缩放
-            </button>
-          </div>
-          <div class="ed-row">
-            <span class="ed-label pp__ax">位置</span>
-            <div class="pp__row3">
-              <input v-number-display="draft.px"
-                v-model.number="draft.px"
-                type="number"
-                step="0.1"
-                @input="applyTransform"
+            <div class="ed-row pp__modes">
+              <button
+                class="ed-btn"
+                :class="{ 'ed-btn--active': state.gizmoMode === 'translate' }"
+                :disabled="policy.fixed"
+                @click="setGizmoMode('translate')"
               >
-              <input v-number-display="draft.py"
-                v-model.number="draft.py"
-                type="number"
-                step="0.1"
-                @input="applyTransform"
+                移动
+              </button>
+              <button
+                class="ed-btn"
+                :class="{ 'ed-btn--active': state.gizmoMode === 'rotate' }"
+                :disabled="policy.fixed"
+                @click="setGizmoMode('rotate')"
               >
-              <input v-number-display="draft.pz"
-                v-model.number="draft.pz"
-                type="number"
-                step="0.1"
-                @input="applyTransform"
+                旋转
+              </button>
+              <button
+                class="ed-btn"
+                :class="{ 'ed-btn--active': state.gizmoMode === 'scale' }"
+                :disabled="policy.fixed || policy.planar"
+                @click="setGizmoMode('scale')"
               >
+                缩放
+              </button>
             </div>
-          </div>
-          <div class="ed-row">
-            <span class="ed-label pp__ax">旋转</span>
-            <div class="pp__row3">
-              <input v-number-display="draft.rx"
-                v-model.number="draft.rx"
-                type="number"
-                step="0.1"
-                @input="applyTransform"
-              >
-              <input v-number-display="draft.ry"
-                v-model.number="draft.ry"
-                type="number"
-                step="0.1"
-                @input="applyTransform"
-              >
-              <input v-number-display="draft.rz"
-                v-model.number="draft.rz"
-                type="number"
-                step="0.1"
-                @input="applyTransform"
-              >
+            <div class="ed-row">
+              <span class="ed-label pp__ax">位置</span>
+              <div class="pp__row3">
+                <input
+                  v-number-display="draft.px"
+                  v-model.number="draft.px"
+                  type="number"
+                  step="0.1"
+                  :disabled="policy.fixed"
+                  @input="applyTransform"
+                />
+                <input
+                  v-number-display="draft.py"
+                  v-model.number="draft.py"
+                  type="number"
+                  step="0.1"
+                  :disabled="policy.fixed || policy.planar"
+                  @input="applyTransform"
+                />
+                <input
+                  v-number-display="draft.pz"
+                  v-model.number="draft.pz"
+                  type="number"
+                  step="0.1"
+                  :disabled="policy.fixed"
+                  @input="applyTransform"
+                />
+              </div>
             </div>
-          </div>
-          <div class="ed-row">
-            <span class="ed-label pp__ax">缩放</span>
-            <div class="pp__row3">
-              <input v-number-display="draft.sx"
-                v-model.number="draft.sx"
-                type="number"
-                step="0.1"
-                @input="applyTransform"
-              >
-              <input v-number-display="draft.sy"
-                v-model.number="draft.sy"
-                type="number"
-                step="0.1"
-                @input="applyTransform"
-              >
-              <input v-number-display="draft.sz"
-                v-model.number="draft.sz"
-                type="number"
-                step="0.1"
-                @input="applyTransform"
-              >
+            <div class="ed-row">
+              <span class="ed-label pp__ax">旋转</span>
+              <div class="pp__row3">
+                <input
+                  v-number-display="draft.rx"
+                  v-model.number="draft.rx"
+                  type="number"
+                  step="0.1"
+                  :disabled="policy.fixed || policy.planar"
+                  @input="applyTransform"
+                />
+                <input
+                  v-number-display="draft.ry"
+                  v-model.number="draft.ry"
+                  type="number"
+                  step="0.1"
+                  :disabled="policy.fixed"
+                  @input="applyTransform"
+                />
+                <input
+                  v-number-display="draft.rz"
+                  v-model.number="draft.rz"
+                  type="number"
+                  step="0.1"
+                  :disabled="policy.fixed || policy.planar"
+                  @input="applyTransform"
+                />
+              </div>
             </div>
-          </div>
-          <div
-            v-if="bboxText && !slotInfo"
-            class="pp__bbox"
-          >
-            包围盒 {{ bboxText }}
-          </div>
+            <div class="ed-row">
+              <span class="ed-label pp__ax">缩放</span>
+              <div class="pp__row3">
+                <input
+                  v-number-display="draft.sx"
+                  v-model.number="draft.sx"
+                  type="number"
+                  step="0.1"
+                  :disabled="policy.fixed || policy.planar"
+                  @input="applyTransform"
+                />
+                <input
+                  v-number-display="draft.sy"
+                  v-model.number="draft.sy"
+                  type="number"
+                  step="0.1"
+                  :disabled="policy.fixed || policy.planar"
+                  @input="applyTransform"
+                />
+                <input
+                  v-number-display="draft.sz"
+                  v-model.number="draft.sz"
+                  type="number"
+                  step="0.1"
+                  :disabled="policy.fixed || policy.planar"
+                  @input="applyTransform"
+                />
+              </div>
+            </div>
+            <div v-if="bboxText && !slotInfo" class="pp__bbox">包围盒 {{ bboxText }}</div>
           </template>
         </div>
 
         <!-- 物体开关（编辑器视觉层：值存 __visuals，交付转录进代码） -->
         <div class="ed-sec">
-          <div class="ed-sec__t">
-            物体
-          </div>
+          <div class="ed-sec__t">物体</div>
           <label class="ed-row pp__check">
-            <input
-              v-model="objFlags.visible"
-              type="checkbox"
-              @change="applyFlags"
-            >显示
+            <input v-model="objFlags.visible" type="checkbox" @change="applyFlags" />显示
           </label>
           <label class="ed-row pp__check">
-            <input
-              v-model="objFlags.castShadow"
-              type="checkbox"
-              @change="applyFlags"
-            >投影（castShadow）
+            <input v-model="objFlags.castShadow" type="checkbox" @change="applyFlags" />投影（castShadow）
           </label>
           <label class="ed-row pp__check">
-            <input
-              v-model="objFlags.receiveShadow"
-              type="checkbox"
-              @change="applyFlags"
-            >受影（receiveShadow）
+            <input v-model="objFlags.receiveShadow" type="checkbox" @change="applyFlags" />受影（receiveShadow）
           </label>
         </div>
 
         <!-- 材质（Spline 心智模型：条目/槽位列表；点行开编辑面板，⊞ 材质素材） -->
         <MaterialSection
+          v-if="policy.material"
           :bridge="props.bridge"
           :material-lib="props.materialLib"
           :anchor-id="anchorId"
@@ -1154,66 +1287,31 @@ const modalPos = computed(() => defaultDockPos(editSlot.value, PANEL_W));
         />
 
         <!-- 对齐 / 分布（多选） -->
-        <div
-          v-if="selectionCount >= 2"
-          class="ed-sec"
-        >
-          <div class="ed-sec__t">
-            对齐 / 分布
-          </div>
+        <div v-if="selectionCount >= 2 && !policy.protectedNode" class="ed-sec">
+          <div class="ed-sec__t">对齐 / 分布</div>
           <div class="ed-row">
             <span class="ed-label">对齐</span>
             <select v-model="alignAxis">
-              <option value="x">
-                X 轴
-              </option>
-              <option value="y">
-                Y 轴
-              </option>
-              <option value="z">
-                Z 轴
-              </option>
+              <option value="x">X 轴</option>
+              <option value="y">Y 轴</option>
+              <option value="z">Z 轴</option>
             </select>
             <select v-model="alignMode">
-              <option value="center">
-                中心
-              </option>
-              <option value="origin">
-                原点
-              </option>
-              <option value="min">
-                最小
-              </option>
-              <option value="max">
-                最大
-              </option>
+              <option value="center">中心</option>
+              <option value="origin">原点</option>
+              <option value="min">最小</option>
+              <option value="max">最大</option>
             </select>
-            <button
-              class="ed-btn"
-              @click="doAlign"
-            >
-              对齐
-            </button>
+            <button class="ed-btn" @click="doAlign">对齐</button>
           </div>
           <div class="ed-row">
             <span class="ed-label">分布</span>
             <select v-model="distributeAxis">
-              <option value="x">
-                X 轴
-              </option>
-              <option value="y">
-                Y 轴
-              </option>
-              <option value="z">
-                Z 轴
-              </option>
+              <option value="x">X 轴</option>
+              <option value="y">Y 轴</option>
+              <option value="z">Z 轴</option>
             </select>
-            <button
-              class="ed-btn"
-              @click="doDistribute"
-            >
-              分布
-            </button>
+            <button class="ed-btn" @click="doDistribute">分布</button>
           </div>
         </div>
       </fieldset>
@@ -1226,17 +1324,32 @@ const modalPos = computed(() => defaultDockPos(editSlot.value, PANEL_W));
         <div class="ed-sec__t">场景风格</div>
         <p class="ed-label">替换全部灯光，调整背景、环境、色调映射与曝光；保留模型材质和相机，可撤销。</p>
         <div style="display: flex; flex-wrap: wrap; gap: 5px">
-          <button v-for="preset in SCENE_PRESETS" :key="preset.id" class="ed-btn" @click="applyScenePreset(props.bridge, preset.id)">{{ preset.label }}</button>
+          <button
+            v-for="preset in SCENE_PRESETS"
+            :key="preset.id"
+            class="ed-btn"
+            @click="applyScenePreset(props.bridge, preset.id)"
+          >
+            {{ preset.label }}
+          </button>
         </div>
       </section>
       <!-- 场景环境 -->
       <div v-if="bridge.handle.viewMode !== 'map'" class="ed-sec">
-        <div class="ed-sec__t">
-          环境
-        </div>
+        <div class="ed-sec__t">环境</div>
         <div class="ed-row">
           <span class="ed-label">背景</span>
-          <ColorInput key="background" label="背景" :model-value="sceneDraft.background" @update:model-value="sceneDraft.background = $event; applyScene()" @begin="bridge.beginLiveEdit()" @end="bridge.endLiveEdit()" />
+          <ColorInput
+            key="background"
+            label="背景"
+            :model-value="sceneDraft.background"
+            @update:model-value="
+              sceneDraft.background = $event;
+              applyScene();
+            "
+            @begin="bridge.beginLiveEdit()"
+            @end="bridge.endLiveEdit()"
+          />
         </div>
         <div class="ed-row">
           <span class="ed-label">环境</span>
@@ -1248,49 +1361,58 @@ const modalPos = computed(() => defaultDockPos(editSlot.value, PANEL_W));
             max="3"
             step="0.05"
             @input="applyScene"
-          >
-          <input v-number-display="sceneDraft.envIntensity"
+          />
+          <input
+            v-number-display="sceneDraft.envIntensity"
             v-model.number="sceneDraft.envIntensity"
             class="pp__num"
             type="number"
             min="0"
             step="0.05"
             @input="applyScene"
-          >
+          />
         </div>
         <label class="ed-row pp__check">
-          <input
-            v-model="sceneDraft.fogEnabled"
-            type="checkbox"
-            @change="applyScene"
-          >启用雾
+          <input v-model="sceneDraft.fogEnabled" type="checkbox" @change="applyScene" />启用雾
         </label>
         <template v-if="sceneDraft.fogEnabled">
           <div class="ed-row">
             <span class="ed-label">雾色</span>
-            <ColorInput key="fog" label="雾色" :model-value="sceneDraft.fogColor" @update:model-value="sceneDraft.fogColor = $event; applyScene()" @begin="bridge.beginLiveEdit()" @end="bridge.endLiveEdit()" />
+            <ColorInput
+              key="fog"
+              label="雾色"
+              :model-value="sceneDraft.fogColor"
+              @update:model-value="
+                sceneDraft.fogColor = $event;
+                applyScene();
+              "
+              @begin="bridge.beginLiveEdit()"
+              @end="bridge.endLiveEdit()"
+            />
           </div>
           <div class="ed-row">
             <span class="ed-label">起点</span>
-            <input v-number-display="sceneDraft.fogNear"
+            <input
+              v-number-display="sceneDraft.fogNear"
               v-model.number="sceneDraft.fogNear"
               class="pp__num"
               type="number"
               min="0"
               step="1"
               @input="applyScene"
-            >
+            />
           </div>
           <div class="ed-row">
             <span class="ed-label">终点</span>
-            <input v-number-display="sceneDraft.fogFar"
+            <input
+              v-number-display="sceneDraft.fogFar"
               v-model.number="sceneDraft.fogFar"
               class="pp__num"
               type="number"
               min="0"
               step="1"
               @input="applyScene"
-            >
+            />
           </div>
         </template>
       </div>
@@ -1299,44 +1421,23 @@ const modalPos = computed(() => defaultDockPos(editSlot.value, PANEL_W));
       <div ref="lightSection" class="ed-sec">
         <div class="ed-sec__t">
           灯光
-          <select
-            class="pp__mini"
-            title="添加灯光"
-            @change="addLightFromSelect"
-          >
-            <option value="">
-              + 添加…
-            </option>
-            <option
-              v-for="t in LIGHT_TYPES"
-              :key="t"
-              :value="t"
-            >
+          <select class="pp__mini" title="添加灯光" @change="addLightFromSelect">
+            <option value="">+ 添加…</option>
+            <option v-for="t in LIGHT_TYPES" :key="t" :value="t">
               {{ t }}
             </option>
           </select>
         </div>
-        <p v-if="bridge.handle.viewMode === 'map'" class="ed-label" data-map-light-scope>仅影响附加的三维模型，不改变地图建筑与底图光影。</p>
+        <p v-if="bridge.handle.viewMode === 'map'" class="ed-label" data-map-light-scope>
+          仅影响附加的三维模型，不改变地图建筑与底图光影。
+        </p>
         <div class="ed-row">
-          <select
-            v-model="activeLightId"
-            class="pp__grow"
-          >
-            <option
-              v-for="l in lights"
-              :key="l.id"
-              :value="l.id"
-            >
+          <select v-model="activeLightId" class="pp__grow">
+            <option v-for="l in lights" :key="l.id" :value="l.id">
               {{ l.id }}
             </option>
           </select>
-          <button
-            class="ed-btn ed-btn--danger"
-            :disabled="!activeLightId"
-            @click="removeLight"
-          >
-            删除
-          </button>
+          <button class="ed-btn ed-btn--danger" :disabled="!activeLightId" @click="removeLight">删除</button>
         </div>
         <template v-if="activeLight">
           <div class="ed-row">
@@ -1353,88 +1454,137 @@ const modalPos = computed(() => defaultDockPos(editSlot.value, PANEL_W));
               max="20"
               step="0.1"
               @input="applyLight"
-            >
-            <input v-number-display="lightDraft.intensity"
+            />
+            <input
+              v-number-display="lightDraft.intensity"
               v-model.number="lightDraft.intensity"
               class="pp__num"
               type="number"
               min="0"
               step="0.1"
               @input="applyLight"
-            >
+            />
           </div>
           <div class="ed-row">
             <span class="ed-label">颜色</span>
-            <ColorInput :key="activeLightId ?? 'light'" label="灯光颜色" temperature :model-value="lightDraft.color" @update:model-value="lightDraft.color = $event; applyLight()" @begin="bridge.beginLiveEdit()" @end="bridge.endLiveEdit()" />
+            <ColorInput
+              :key="activeLightId ?? 'light'"
+              label="灯光颜色"
+              temperature
+              :model-value="lightDraft.color"
+              @update:model-value="
+                lightDraft.color = $event;
+                applyLight();
+              "
+              @begin="bridge.beginLiveEdit()"
+              @end="bridge.endLiveEdit()"
+            />
           </div>
           <template v-if="activeLight.type !== 'AmbientLight'">
             <div class="ed-row">
               <span class="ed-label pp__ax">位置</span>
               <div class="pp__row3">
-                <input v-number-display="lightDraft.positionX"
+                <input
+                  v-number-display="lightDraft.positionX"
                   v-model.number="lightDraft.positionX"
                   type="number"
                   step="0.5"
                   @input="applyLight"
-                >
-                <input v-number-display="lightDraft.positionY"
+                />
+                <input
+                  v-number-display="lightDraft.positionY"
                   v-model.number="lightDraft.positionY"
                   type="number"
                   step="0.5"
                   @input="applyLight"
-                >
-                <input v-number-display="lightDraft.positionZ"
+                />
+                <input
+                  v-number-display="lightDraft.positionZ"
                   v-model.number="lightDraft.positionZ"
                   type="number"
                   step="0.5"
                   @input="applyLight"
-                >
+                />
               </div>
             </div>
           </template>
           <div v-if="activeLight.type === 'DirectionalLight' || activeLight.type === 'SpotLight'" class="ed-row">
             <span class="ed-label" title="灯光照向的世界坐标位置（米）">照向位置</span>
             <div class="pp__row3">
-              <input v-number-display="lightDraft.targetX" v-model.number="lightDraft.targetX" aria-label="照向位置 X" title="X（米）" type="number" step="0.5" @input="applyLight">
-              <input v-number-display="lightDraft.targetY" v-model.number="lightDraft.targetY" aria-label="照向位置 Y" title="Y（米）" type="number" step="0.5" @input="applyLight">
-              <input v-number-display="lightDraft.targetZ" v-model.number="lightDraft.targetZ" aria-label="照向位置 Z" title="Z（米）" type="number" step="0.5" @input="applyLight">
+              <input
+                v-number-display="lightDraft.targetX"
+                v-model.number="lightDraft.targetX"
+                aria-label="照向位置 X"
+                title="X（米）"
+                type="number"
+                step="0.5"
+                @input="applyLight"
+              />
+              <input
+                v-number-display="lightDraft.targetY"
+                v-model.number="lightDraft.targetY"
+                aria-label="照向位置 Y"
+                title="Y（米）"
+                type="number"
+                step="0.5"
+                @input="applyLight"
+              />
+              <input
+                v-number-display="lightDraft.targetZ"
+                v-model.number="lightDraft.targetZ"
+                aria-label="照向位置 Z"
+                title="Z（米）"
+                type="number"
+                step="0.5"
+                @input="applyLight"
+              />
             </div>
           </div>
-          <div
-            v-if="activeLight.type === 'HemisphereLight'"
-            class="ed-row"
-          >
+          <div v-if="activeLight.type === 'HemisphereLight'" class="ed-row">
             <span class="ed-label">地面色</span>
-            <ColorInput :key="activeLightId + ':ground'" label="地面色" :model-value="lightDraft.groundColor" @update:model-value="lightDraft.groundColor = $event; applyLight()" @begin="bridge.beginLiveEdit()" @end="bridge.endLiveEdit()" />
+            <ColorInput
+              :key="activeLightId + ':ground'"
+              label="地面色"
+              :model-value="lightDraft.groundColor"
+              @update:model-value="
+                lightDraft.groundColor = $event;
+                applyLight();
+              "
+              @begin="bridge.beginLiveEdit()"
+              @end="bridge.endLiveEdit()"
+            />
           </div>
           <template v-if="activeLight.type === 'PointLight' || activeLight.type === 'SpotLight'">
             <div class="ed-row">
               <span class="ed-label">衰减距</span>
-              <input v-number-display="lightDraft.distance"
+              <input
+                v-number-display="lightDraft.distance"
                 v-model.number="lightDraft.distance"
                 class="pp__num"
                 type="number"
                 min="0"
                 step="1"
                 @input="applyLight"
-              >
+              />
             </div>
             <div class="ed-row">
               <span class="ed-label">衰减度</span>
-              <input v-number-display="lightDraft.decay"
+              <input
+                v-number-display="lightDraft.decay"
                 v-model.number="lightDraft.decay"
                 class="pp__num"
                 type="number"
                 min="0"
                 step="0.1"
                 @input="applyLight"
-              >
+              />
             </div>
           </template>
           <template v-if="activeLight.type === 'SpotLight'">
             <div class="ed-row">
               <span class="ed-label">锥角</span>
-              <input v-number-display="lightDraft.angle"
+              <input
+                v-number-display="lightDraft.angle"
                 v-model.number="lightDraft.angle"
                 class="pp__num"
                 type="number"
@@ -1442,7 +1592,7 @@ const modalPos = computed(() => defaultDockPos(editSlot.value, PANEL_W));
                 :max="Math.PI / 2"
                 step="0.01"
                 @input="applyLight"
-              >
+              />
             </div>
             <div class="ed-row">
               <span class="ed-label">柔边</span>
@@ -1454,8 +1604,9 @@ const modalPos = computed(() => defaultDockPos(editSlot.value, PANEL_W));
                 max="1"
                 step="0.01"
                 @input="applyLight"
-              >
-              <input v-number-display="lightDraft.penumbra"
+              />
+              <input
+                v-number-display="lightDraft.penumbra"
                 v-model.number="lightDraft.penumbra"
                 class="pp__num"
                 type="number"
@@ -1463,40 +1614,38 @@ const modalPos = computed(() => defaultDockPos(editSlot.value, PANEL_W));
                 max="1"
                 step="0.01"
                 @input="applyLight"
-              >
+              />
             </div>
           </template>
           <template v-if="activeLight.type === 'RectAreaLight'">
             <div class="ed-row">
               <span class="ed-label">宽</span>
-              <input v-number-display="lightDraft.width"
+              <input
+                v-number-display="lightDraft.width"
                 v-model.number="lightDraft.width"
                 class="pp__num"
                 type="number"
                 min="0.1"
                 step="0.1"
                 @input="applyLight"
-              >
+              />
             </div>
             <div class="ed-row">
               <span class="ed-label">高</span>
-              <input v-number-display="lightDraft.height"
+              <input
+                v-number-display="lightDraft.height"
                 v-model.number="lightDraft.height"
                 class="pp__num"
                 type="number"
                 min="0.1"
                 step="0.1"
                 @input="applyLight"
-              >
+              />
             </div>
           </template>
           <template v-if="activeLight.type === 'DirectionalLight' || activeLight.type === 'SpotLight'">
             <label class="ed-row pp__check">
-              <input
-                v-model="lightDraft.castShadow"
-                type="checkbox"
-                @change="applyLight"
-              >投射阴影
+              <input v-model="lightDraft.castShadow" type="checkbox" @change="applyLight" />投射阴影
             </label>
             <template v-if="lightDraft.castShadow">
               <div class="ed-row">
@@ -1507,83 +1656,83 @@ const modalPos = computed(() => defaultDockPos(editSlot.value, PANEL_W));
               </div>
               <div class="ed-row">
                 <span class="ed-label">阴影偏移</span>
-                <input v-number-display="lightDraft.shadowBias"
+                <input
+                  v-number-display="lightDraft.shadowBias"
                   v-model.number="lightDraft.shadowBias"
                   class="pp__num"
                   type="number"
                   step="0.0001"
                   @input="applyLight"
-                >
+                />
               </div>
               <template v-if="activeLight.type === 'DirectionalLight'">
                 <div class="ed-row">
                   <span class="ed-label">近/远</span>
-                  <input v-number-display="lightDraft.shadowCameraNear"
+                  <input
+                    v-number-display="lightDraft.shadowCameraNear"
                     v-model.number="lightDraft.shadowCameraNear"
                     class="pp__num"
                     type="number"
                     step="0.5"
                     @input="applyLight"
-                  >
-                  <input v-number-display="lightDraft.shadowCameraFar"
+                  />
+                  <input
+                    v-number-display="lightDraft.shadowCameraFar"
                     v-model.number="lightDraft.shadowCameraFar"
                     class="pp__num"
                     type="number"
                     step="10"
                     @input="applyLight"
-                  >
+                  />
                 </div>
                 <div class="ed-row">
                   <span class="ed-label pp__ax">视锥</span>
                   <div class="pp__row3">
-                    <input v-number-display="lightDraft.shadowCameraLeft"
+                    <input
+                      v-number-display="lightDraft.shadowCameraLeft"
                       v-model.number="lightDraft.shadowCameraLeft"
                       type="number"
                       step="1"
                       @input="applyLight"
-                    >
-                    <input v-number-display="lightDraft.shadowCameraRight"
+                    />
+                    <input
+                      v-number-display="lightDraft.shadowCameraRight"
                       v-model.number="lightDraft.shadowCameraRight"
                       type="number"
                       step="1"
                       @input="applyLight"
-                    >
+                    />
                   </div>
                 </div>
                 <div class="ed-row">
                   <span class="ed-label pp__ax">上下</span>
                   <div class="pp__row3">
-                    <input v-number-display="lightDraft.shadowCameraTop"
+                    <input
+                      v-number-display="lightDraft.shadowCameraTop"
                       v-model.number="lightDraft.shadowCameraTop"
                       type="number"
                       step="1"
                       @input="applyLight"
-                    >
-                    <input v-number-display="lightDraft.shadowCameraBottom"
+                    />
+                    <input
+                      v-number-display="lightDraft.shadowCameraBottom"
                       v-model.number="lightDraft.shadowCameraBottom"
                       type="number"
                       step="1"
                       @input="applyLight"
-                    >
+                    />
                   </div>
                 </div>
               </template>
             </template>
           </template>
         </template>
-        <div
-          v-else
-          class="pp__empty"
-        >
-          无灯光（右上角 + 添加）
-        </div>
+        <div v-else class="pp__empty">无灯光（右上角 + 添加）</div>
       </div>
 
       <!-- 相机 -->
       <div v-if="bridge.handle.viewMode !== 'map'" class="ed-sec">
-        <div class="ed-sec__t">
-          相机
-        </div>
+        <div class="ed-sec__t">相机</div>
         <div class="ed-row pp__modes">
           <button
             class="ed-btn"
@@ -1603,53 +1752,60 @@ const modalPos = computed(() => defaultDockPos(editSlot.value, PANEL_W));
         <div class="ed-row">
           <span class="ed-label pp__ax">位置</span>
           <div class="pp__row3">
-            <input v-number-display="camDraft.positionX"
+            <input
+              v-number-display="camDraft.positionX"
               v-model.number="camDraft.positionX"
               type="number"
               step="0.5"
               @input="applyCamera"
-            >
-            <input v-number-display="camDraft.positionY"
+            />
+            <input
+              v-number-display="camDraft.positionY"
               v-model.number="camDraft.positionY"
               type="number"
               step="0.5"
               @input="applyCamera"
-            >
-            <input v-number-display="camDraft.positionZ"
+            />
+            <input
+              v-number-display="camDraft.positionZ"
               v-model.number="camDraft.positionZ"
               type="number"
               step="0.5"
               @input="applyCamera"
-            >
+            />
           </div>
         </div>
         <div class="ed-row">
           <span class="ed-label pp__ax">视点</span>
           <div class="pp__row3">
-            <input v-number-display="camDraft.lookAtX"
+            <input
+              v-number-display="camDraft.lookAtX"
               v-model.number="camDraft.lookAtX"
               type="number"
               step="0.5"
               @input="applyCamera"
-            >
-            <input v-number-display="camDraft.lookAtY"
+            />
+            <input
+              v-number-display="camDraft.lookAtY"
               v-model.number="camDraft.lookAtY"
               type="number"
               step="0.5"
               @input="applyCamera"
-            >
-            <input v-number-display="camDraft.lookAtZ"
+            />
+            <input
+              v-number-display="camDraft.lookAtZ"
               v-model.number="camDraft.lookAtZ"
               type="number"
               step="0.5"
               @input="applyCamera"
-            >
+            />
           </div>
         </div>
         <template v-if="camDraft.type === 'PerspectiveCamera'">
           <div class="ed-row pp__focal-row">
             <span class="ed-label" title="固定传感器高度24 mm，换算垂直FOV">焦距 mm</span>
-            <input v-number-display="focalValue"
+            <input
+              v-number-display="focalValue"
               :value="focalValue"
               :disabled="!focalSupported"
               class="pp__num"
@@ -1657,95 +1813,87 @@ const modalPos = computed(() => defaultDockPos(editSlot.value, PANEL_W));
               step="any"
               aria-label="焦距 mm"
               @change="applyFocal"
+            />
+            <output
+              class="ed-label pp__focal-fov"
+              title="垂直视场角（只读）；按24 mm传感器高度换算，显示舍入不改变保存精度"
+              >FOV {{ displayNumber(camDraft.fov) }}°</output
             >
-            <output class="ed-label pp__focal-fov" title="垂直视场角（只读）；按24 mm传感器高度换算，显示舍入不改变保存精度">FOV {{ displayNumber(camDraft.fov) }}°</output>
           </div>
           <p v-if="!focalSupported" class="ed-label">当前相机使用特殊投影，焦距不可编辑。</p>
           <p v-if="focalError" role="alert" class="ed-label">{{ focalError }}</p>
-
         </template>
         <div class="ed-row">
           <span class="ed-label">近裁剪面</span>
-          <input v-number-display="camDraft.near"
+          <input
+            v-number-display="camDraft.near"
             v-model.number="camDraft.near"
             class="pp__num"
             type="number"
             min="0.01"
             step="0.1"
             @input="applyCamera"
-          >
+          />
         </div>
         <div class="ed-row">
           <span class="ed-label">远裁剪面</span>
-          <input v-number-display="camDraft.far"
+          <input
+            v-number-display="camDraft.far"
             v-model.number="camDraft.far"
             class="pp__num"
             type="number"
             min="1"
             step="10"
             @input="applyCamera"
-          >
+          />
         </div>
       </div>
 
       <!-- 控制器 -->
       <div v-if="bridge.handle.viewMode !== 'map'" class="ed-sec">
-        <div class="ed-sec__t">
-          控制器
-        </div>
+        <div class="ed-sec__t">控制器</div>
         <div class="ed-row">
           <span class="ed-label">最近距</span>
-          <input v-number-display="ctrlDraft.minDistance"
+          <input
+            v-number-display="ctrlDraft.minDistance"
             v-model.number="ctrlDraft.minDistance"
             class="pp__num"
             type="number"
             min="0.1"
             step="0.5"
             @input="applyControls"
-          >
+          />
         </div>
         <div class="ed-row">
           <span class="ed-label">最远距</span>
-          <input v-number-display="ctrlDraft.maxDistance"
+          <input
+            v-number-display="ctrlDraft.maxDistance"
             v-model.number="ctrlDraft.maxDistance"
             class="pp__num"
             type="number"
             min="1"
             step="5"
             @input="applyControls"
-          >
+          />
         </div>
         <label class="ed-row pp__check">
-          <input
-            v-model="ctrlDraft.autoRotate"
-            type="checkbox"
-            @change="applyControls"
-          >自动旋转
+          <input v-model="ctrlDraft.autoRotate" type="checkbox" @change="applyControls" />自动旋转
         </label>
-        <div
-          v-if="ctrlDraft.autoRotate"
-          class="ed-row"
-        >
+        <div v-if="ctrlDraft.autoRotate" class="ed-row">
           <span class="ed-label">转速</span>
-          <input v-number-display="ctrlDraft.autoRotateSpeed"
+          <input
+            v-number-display="ctrlDraft.autoRotateSpeed"
             v-model.number="ctrlDraft.autoRotateSpeed"
             class="pp__num"
             type="number"
             step="0.5"
             @input="applyControls"
-          >
+          />
         </div>
         <label class="ed-row pp__check">
-          <input
-            v-model="ctrlDraft.enableDamping"
-            type="checkbox"
-            @change="applyControls"
-          >阻尼
+          <input v-model="ctrlDraft.enableDamping" type="checkbox" @change="applyControls" />阻尼
         </label>
-        <div
-          v-if="ctrlDraft.enableDamping"
-          class="ed-row"
-        >
+        <div v-if="ctrlDraft.enableDamping" class="ed-row">
           <span class="ed-label">阻尼系数</span>
           <input
             v-model.number="ctrlDraft.dampingFactor"
@@ -1755,8 +1903,9 @@ const modalPos = computed(() => defaultDockPos(editSlot.value, PANEL_W));
             max="0.3"
             step="0.01"
             @input="applyControls"
-          >
-          <input v-number-display="ctrlDraft.dampingFactor"
+          />
+          <input
+            v-number-display="ctrlDraft.dampingFactor"
             v-model.number="ctrlDraft.dampingFactor"
             class="pp__num"
             type="number"
@@ -1764,11 +1913,12 @@ const modalPos = computed(() => defaultDockPos(editSlot.value, PANEL_W));
             max="1"
             step="0.01"
             @input="applyControls"
-          >
+          />
         </div>
         <div class="ed-row">
           <span class="ed-label">俯角上限</span>
-          <input v-number-display="ctrlDraft.maxPolarAngle"
+          <input
+            v-number-display="ctrlDraft.maxPolarAngle"
             v-model.number="ctrlDraft.maxPolarAngle"
             class="pp__num"
             type="number"
@@ -1776,33 +1926,27 @@ const modalPos = computed(() => defaultDockPos(editSlot.value, PANEL_W));
             :max="Math.PI"
             step="0.1"
             @input="applyControls"
-          >
+          />
         </div>
         <div class="ed-row">
           <span class="ed-label">缩放速度</span>
-          <input v-number-display="ctrlDraft.zoomSpeed"
+          <input
+            v-number-display="ctrlDraft.zoomSpeed"
             v-model.number="ctrlDraft.zoomSpeed"
             class="pp__num"
             type="number"
             min="0.1"
             step="0.1"
             @input="applyControls"
-          >
+          />
         </div>
       </div>
 
-
       <!-- 灯光辅助线（调试开关） -->
       <div class="ed-sec">
-        <div class="ed-sec__t">
-          调试
-        </div>
+        <div class="ed-sec__t">调试</div>
         <label class="ed-row pp__check">
-          <input
-            v-model="helpersOn"
-            type="checkbox"
-            @change="toggleHelpers"
-          >灯光辅助线
+          <input v-model="helpersOn" type="checkbox" @change="toggleHelpers" />灯光辅助线
         </label>
       </div>
     </template>
@@ -1830,11 +1974,17 @@ const modalPos = computed(() => defaultDockPos(editSlot.value, PANEL_W));
       :x="modalPos.x"
       :y="modalPos.y"
       @close="closeEdit"
-    />  </div>
+    />
+  </div>
 </template>
 
 <style scoped>
-.pp__editable { margin: 0; padding: 0; border: 0; min-width: 0; }
+.pp__editable {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
 .pp {
   height: 100%;
   overflow-y: auto;
@@ -1916,9 +2066,17 @@ const modalPos = computed(() => defaultDockPos(editSlot.value, PANEL_W));
   accent-color: var(--ed-accent);
 }
 
-.pp__focal-row { flex-wrap: wrap; }
-.pp__focal-row .pp__num { width: 76px; min-width: 0; }
-.pp__focal-fov { white-space: nowrap; font-size: 12px; }
+.pp__focal-row {
+  flex-wrap: wrap;
+}
+.pp__focal-row .pp__num {
+  width: 76px;
+  min-width: 0;
+}
+.pp__focal-fov {
+  white-space: nowrap;
+  font-size: 12px;
+}
 
 .pp__num {
   flex: 0 0 62px !important;

@@ -86,60 +86,63 @@ export const applyVisualIfAny = (
  * P1.2 起推荐喂 installDiagnostics 的 tracker（每 handle 隔离 + 失败/取消分态）；
  * 旧注入（徽标直连）继续可用——本构建器只透传，不持有计数状态。
  */
-export const makeAssetNodeFactory = (
-  sceneEngine: SceneEngine,
-  assetEngine: AssetEngine,
-  resolveAssetUrl: (assetId: string) => string,
-  onLoaded?: (node: SceneNode, instance: THREE.Object3D) => void,
-  onLoadCount?: (loaded: number, total: number) => void,
-): (node: SceneNode) => THREE.Object3D => (node: SceneNode): THREE.Object3D => {
-  const group = new THREE.Group();
-  applyTransform(group, node);
-  const assetId = node.params?.assetId;
-  if (typeof assetId !== 'string' || !assetId) {
-    console.warn(`[registry] asset 节点缺 params.assetId: ${node.id}`);
-    return group;
-  }
-  // P1.2：tracker（每 AssetEngine 隔离）接管 begin/settle；未安装时退回旧回调语义。
-  // R2：begin 返回 token，settle 按 token 对账——同节点重建/重试不会互相覆盖。
-  const tracker = getDiagnosticsTracker(assetEngine);
-  const report = (): void => {
-    if (tracker) {
-      const { loaded, total } = tracker.counts();
-      onLoadCount?.(loaded, total);
+export const makeAssetNodeFactory =
+  (
+    sceneEngine: SceneEngine,
+    assetEngine: AssetEngine,
+    resolveAssetUrl: (assetId: string) => string,
+    onLoaded?: (node: SceneNode, instance: THREE.Object3D) => void,
+    onLoadCount?: (loaded: number, total: number) => void,
+  ): ((node: SceneNode) => THREE.Object3D) =>
+  (node: SceneNode): THREE.Object3D => {
+    const group = new THREE.Group();
+    applyTransform(group, node);
+    const assetId = node.params?.assetId;
+    if (typeof assetId !== 'string' || !assetId) {
+      console.warn(`[registry] asset 节点缺 params.assetId: ${node.id}`);
+      return group;
     }
-  };
-  const token = tracker?.begin(node.id, assetId);
-  report();
-  void Promise.resolve().then(() => assetEngine.getInstance(assetId, resolveAssetUrl(assetId)))
-    .then((instance) => {
-      if (sceneEngine.getObject(node.id) !== group) {
-        tracker?.settle(token!, 'cancelled');
-        report();
-        return;
+    // P1.2：tracker（每 AssetEngine 隔离）接管 begin/settle；未安装时退回旧回调语义。
+    // R2：begin 返回 token，settle 按 token 对账——同节点重建/重试不会互相覆盖。
+    const tracker = getDiagnosticsTracker(assetEngine);
+    const report = (): void => {
+      if (tracker) {
+        const { loaded, total } = tracker.counts();
+        onLoadCount?.(loaded, total);
       }
-      applyShadowDefaults(instance);
-      group.add(instance);
-      // Use the latest params: state may have changed while this asset was loading.
-      onLoaded?.(sceneEngine.getNode(node.id) ?? node, instance);
-      sceneEngine.syncResourcesFor(node.id, group);
-      applyVisualIfAny(instance, node.id, (id) => sceneEngine.getVisual(id));
-      // P4-R1：异步挂载完成 emit updated——库材质（appearance-runtime 的共享实例）
-      // 在此重挂；applyVisualOverride 的 refMode 不处理材质，库视觉只有这个时点生效
-      sceneEngine.emitExternalNodeUpdated?.(node.id);
-      // P3-RRR1：视觉层重挂/业务回调（applyState 等）会克隆替换 clone mesh 的材质——
-      // 异步挂载点资源集对账（RRRR1：走引擎公共入口，带节点边界与受影响子节点同步）
-      sceneEngine.syncResourcesFor(node.id, group);
-      tracker?.settle(token!, 'succeeded');
-      report();
-    })
-    .catch((err: unknown) => {
-      console.warn(`[registry] 资产加载失败: ${assetId}（id=${node.id}）`, err);
-      tracker?.settle(token!, 'failed', String((err as Error)?.message ?? err));
-      report();
-    });
-  return group;
-};
+    };
+    const token = tracker?.begin(node.id, assetId);
+    report();
+    void Promise.resolve()
+      .then(() => assetEngine.getInstance(assetId, resolveAssetUrl(assetId)))
+      .then((instance) => {
+        if (sceneEngine.getObject(node.id) !== group) {
+          tracker?.settle(token!, 'cancelled');
+          report();
+          return;
+        }
+        applyShadowDefaults(instance);
+        group.add(instance);
+        // Use the latest params: state may have changed while this asset was loading.
+        onLoaded?.(sceneEngine.getNode(node.id) ?? node, instance);
+        sceneEngine.syncResourcesFor(node.id, group);
+        applyVisualIfAny(instance, node.id, (id) => sceneEngine.getVisual(id));
+        // P4-R1：异步挂载完成 emit updated——库材质（appearance-runtime 的共享实例）
+        // 在此重挂；applyVisualOverride 的 refMode 不处理材质，库视觉只有这个时点生效
+        sceneEngine.emitExternalNodeUpdated?.(node.id);
+        // P3-RRR1：视觉层重挂/业务回调（applyState 等）会克隆替换 clone mesh 的材质——
+        // 异步挂载点资源集对账（RRRR1：走引擎公共入口，带节点边界与受影响子节点同步）
+        sceneEngine.syncResourcesFor(node.id, group);
+        tracker?.settle(token!, 'succeeded');
+        report();
+      })
+      .catch((err: unknown) => {
+        console.warn(`[registry] 资产加载失败: ${assetId}（id=${node.id}）`, err);
+        tracker?.settle(token!, 'failed', String((err as Error)?.message ?? err));
+        report();
+      });
+    return group;
+  };
 
 /**
  * 注册内建工厂到 SceneEngine（createScene 装配时调用一次）。
@@ -169,7 +172,10 @@ export const registerBuiltinFactories = (
   }
 
   // 'asset'：GLB 资产实例（asset id 在 params.assetId）
-  sceneEngine.registerFactory('asset', makeAssetNodeFactory(sceneEngine, assetEngine, resolveAssetUrl, undefined, onLoadCount));
+  sceneEngine.registerFactory(
+    'asset',
+    makeAssetNodeFactory(sceneEngine, assetEngine, resolveAssetUrl, undefined, onLoadCount),
+  );
 };
 
 /** 导出给业务 handler 复用的工具 */

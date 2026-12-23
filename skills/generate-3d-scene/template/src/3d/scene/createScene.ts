@@ -1,4 +1,5 @@
 import { bindAssetManifest } from './asset-manifest';
+
 /**
  * createScene — engine 唯一对外入口（v3）
  *
@@ -13,14 +14,7 @@ import { bindAssetManifest } from './asset-manifest';
  * 本文件绝不 import edit/ 下任何内容（build 铁律 1）。
  */
 import * as THREE from 'three';
-import type {
-  CardState,
-  PickResult,
-  SceneData,
-  SceneNode,
-  TreeSceneFragment,
-  UpdateStats,
-} from './types';
+import type { CardState, PickResult, SceneData, SceneNode, TreeSceneFragment, UpdateStats } from './types';
 import { RESERVED_KEYS } from './types';
 import { invalidateResources } from '../rendering/render-invalidation';
 import { normalizeRenderer } from '../rendering/render-settings';
@@ -35,25 +29,31 @@ import {
   RenderLoop,
   EnvironmentEngine,
 } from './systems/index';
-import {
-  installDiagnostics,
-  getPageErrorSink,
-  waitForReady,
-  type SceneDiagnostics,
-} from './diagnostics';
+import { installDiagnostics, getPageErrorSink, waitForReady, type SceneDiagnostics } from './diagnostics';
 
 /** 对外 Handle API（edit 外壳只允许经此触达 core——build 铁律 2） */
 export interface SceneHandle {
-  /** Optional host preflight, without mutation; used before editor snapshot changes. */
-  validateUpdate?(fragment:TreeSceneFragment):void;
-  mapParameters?():Readonly<Record<string,string|number|boolean>>;
+  // Optional host preflight, without mutation; used before editor snapshot changes.
+  validateUpdate?(fragment: TreeSceneFragment): void;
+  mapParameters?(): Readonly<Record<string, string | number | boolean>>;
+
   /** Geographic hosts own camera/background and expose their controls separately. */
   viewMode?: 'map';
+
   /** Aggregate content owned by a renderer; never fake Object3Ds. */
   surfaces?: {
-    list(): Array<{ id: string; name: string; parentId?: string; colorEditable?: boolean; locked?: boolean; color: string; visible: boolean }>;
+    list(): Array<{
+      id: string;
+      name: string;
+      parentId?: string;
+      colorEditable?: boolean;
+      locked?: boolean;
+      color: string;
+      visible: boolean;
+    }>;
     update(id: string, patch: { color?: string; visible?: boolean; locked?: boolean }): void;
   };
+
   /**
    * 增量更新（v3 统一语义）：喂整份 = 建场景；喂片段 = 增量。
    * remove 先行 → 每节点存在即 update / 不存在即 create → params 整块替换 → 不 diff。
@@ -69,10 +69,13 @@ export interface SceneHandle {
 
   /** 当前节点快照；修改副本不会写入引擎，查找不扫描整个场景。 */
   getNodeData(id: string): { type: string; node: SceneNode } | null;
+
   /** 浅合并当前 params；未知节点抛错，同值更新不重建。 */
   patchNodeParams(id: string, patch: Record<string, unknown>): void;
+
   /** 同步批次：逐条更新立即生效，只在最外层结束时同步卡片；不提供事务回滚。 */
   batchUpdates<T>(operation: () => T): T;
+
   /** 场景销毁前调用；返回取消订阅函数。 */
   onDispose(callback: () => void): () => void;
 
@@ -195,9 +198,7 @@ const extractGroups = (frag: TreeSceneFragment): Array<[string, SceneNode[]]> =>
  */
 const badgeRegistry = new WeakMap<AssetEngine, { onCount: (l: number, t: number) => void }>();
 
-export const getLoadBadgeState = (
-  assetEngine: AssetEngine,
-): { onCount: (l: number, t: number) => void } => {
+export const getLoadBadgeState = (assetEngine: AssetEngine): { onCount: (l: number, t: number) => void } => {
   let state = badgeRegistry.get(assetEngine);
   if (!state) {
     state = { onCount: () => {} };
@@ -207,8 +208,7 @@ export const getLoadBadgeState = (
 };
 
 /** 把 SceneData/片段的对象形态规整为分组数组（建树用） */
-const toGroups = (source: SceneData | TreeSceneFragment): Array<[string, SceneNode[]]> =>
-  extractGroups(source);
+const toGroups = (source: SceneData | TreeSceneFragment): Array<[string, SceneNode[]]> => extractGroups(source);
 
 /** createScene 第四参（P2.1）：建树前的业务装配钩子 */
 export interface SceneOptions {
@@ -227,11 +227,7 @@ export interface SceneOptions {
    * run/edit 共用同一 profile 注册函数（见 src/3d/scene-profile.ts），
    * 首次建树即命中工厂，无需建树后重喂。
    */
-  profile?: (context: {
-    sceneEngine: SceneEngine;
-    assetEngine: AssetEngine;
-    renderLoop: RenderLoop;
-  }) => void;
+  profile?: (context: { sceneEngine: SceneEngine; assetEngine: AssetEngine; renderLoop: RenderLoop }) => void;
 }
 
 export const createScene = async (
@@ -261,20 +257,19 @@ export const createScene = async (
     // 依赖先创建、后释放；场景实例必须先于资产缓存释放。
     const rendererEngine = own(new RendererEngine(canvas, data.renderer, options.externalView));
     const assetEngine = own(new AssetEngine(`${options.assetBaseUrl ?? 'data/'}../decoders/draco/`));
-    if (options.assetManifest)
+    if (options.assetManifest) {
       bindAssetManifest(assetEngine, options.assetManifest, options.assetBaseUrl ?? 'data/');
+    }
     const environmentEngine = own(new EnvironmentEngine());
     const raycastEngine = own(new RaycastEngine());
     const sceneEngine = own(new SceneEngine());
-    const cameraEngine = new CameraEngine(
-      data.camera,
-      canvas.clientWidth / Math.max(canvas.clientHeight, 1),
-    );
-    const lightEngine = own(
-      new LightEngine(sceneEngine.scene, data.lights, rendererEngine.getConfig().shadowMapSize),
-    );
+    sceneEngine.externalCoordinates = Boolean(options.externalView);
+    const cameraEngine = new CameraEngine(data.camera, canvas.clientWidth / Math.max(canvas.clientHeight, 1));
+    const lightEngine = own(new LightEngine(sceneEngine.scene, data.lights, rendererEngine.getConfig().shadowMapSize));
     const controlsEngine = own(new ControlsEngine(cameraEngine.camera, canvas, data.controls));
-    if (options.externalView) controlsEngine.controls.disconnect();
+    if (options.externalView) {
+      controlsEngine.controls.disconnect();
+    }
     // 子网格槽位层：SceneEngine 查资产报告（逐 mesh 清单）用
     sceneEngine.assetReportProvider = (assetId) => assetEngine.getReport(assetId);
 
@@ -318,12 +313,7 @@ export const createScene = async (
     };
     const { registerBuiltinFactories } = await import('../components/factories/registry');
     const { makeAssetUrlResolver } = await import('./asset-manifest');
-    registerBuiltinFactories(
-      sceneEngine,
-      assetEngine,
-      makeAssetUrlResolver(assetEngine),
-      badgeState.onCount,
-    );
+    registerBuiltinFactories(sceneEngine, assetEngine, makeAssetUrlResolver(assetEngine), badgeState.onCount);
 
     // 卡片系统（依赖注入节点视图与相机；Vue 组件表由业务方传入）
     const { setupCards } = await import('../cards/registry');
@@ -459,10 +449,7 @@ export const createScene = async (
           ...data.camera,
           type: cameraEngine.type,
           position: cameraEngine.camera.position.toArray(),
-          fov:
-            cameraEngine.camera instanceof THREE.PerspectiveCamera
-              ? cameraEngine.camera.fov
-              : data.camera.fov,
+          fov: cameraEngine.camera instanceof THREE.PerspectiveCamera ? cameraEngine.camera.fov : data.camera.fov,
           lookAt: controlsEngine.controls.target.toArray(),
         },
         lights: lightEngine.getConfigs(),
@@ -505,10 +492,14 @@ export const createScene = async (
     };
     const handle: SceneHandle = {
       update(frag: TreeSceneFragment): UpdateStats {
-        if (disposed) throw new Error('Scene is disposed');
+        if (disposed) {
+          throw new Error('Scene is disposed');
+        }
         sceneEngine.validateFragment(frag);
         // Validate before mutating any scene state.
-        if (frag.renderer) normalizeRenderer({ ...rendererEngine.getConfig(), ...frag.renderer });
+        if (frag.renderer) {
+          normalizeRenderer({ ...rendererEngine.getConfig(), ...frag.renderer });
+        }
         // 保留区
         if (frag.scene) {
           data.scene = { ...data.scene, ...frag.scene };
@@ -525,8 +516,9 @@ export const createScene = async (
         }
         if (frag.lights) {
           data.lights = frag.lights;
-          if (frag.renderer?.shadowMapSize !== undefined)
+          if (frag.renderer?.shadowMapSize !== undefined) {
             lightEngine.defaultShadowMapSize = frag.renderer.shadowMapSize;
+          }
           lightEngine.replaceAll(frag.lights);
         }
         if (frag.camera) {
@@ -540,10 +532,7 @@ export const createScene = async (
             controlsEngine.setTarget(frag.camera.lookAt);
           }
           if (frag.camera.type !== undefined) {
-            cameraEngine.setProjectionType(
-              frag.camera.type,
-              canvas.clientWidth / Math.max(canvas.clientHeight, 1),
-            );
+            cameraEngine.setProjectionType(frag.camera.type, canvas.clientWidth / Math.max(canvas.clientHeight, 1));
             data.camera.type = cameraEngine.type;
           }
           if (frag.camera.fov !== undefined) {
@@ -560,8 +549,9 @@ export const createScene = async (
         if (frag.renderer) {
           rendererEngine.applyConfig(frag.renderer);
           data.renderer = rendererEngine.getConfig();
-          if (frag.renderer.maxFps !== undefined || frag.renderer.renderMode !== undefined)
+          if (frag.renderer.maxFps !== undefined || frag.renderer.renderMode !== undefined) {
             renderLoop.configurationChanged();
+          }
           // Explicit global resolution changes apply to all shadow-capable lights.
           if (frag.renderer.shadowMapSize !== undefined) {
             lightEngine.defaultShadowMapSize = data.renderer.shadowMapSize!;
@@ -582,21 +572,25 @@ export const createScene = async (
 
       serialize,
       getNodeData(id) {
-        if (disposed) return null;
+        if (disposed) {
+          return null;
+        }
         const node = sceneEngine.getNode(id);
         const type = sceneEngine.getNodeType(id);
         return node && type ? { type, node: structuredClone(node) } : null;
       },
       patchNodeParams(id, patch) {
         const current = handle.getNodeData(id);
-        if (!current) throw new Error(`Unknown or disposed scene node: ${id}`);
-        const values = Object.fromEntries(
-          Object.entries(patch).filter(([, value]) => value !== undefined),
-        );
+        if (!current) {
+          throw new Error(`Unknown or disposed scene node: ${id}`);
+        }
+        const values = Object.fromEntries(Object.entries(patch).filter(([, value]) => value !== undefined));
         handle.update({ [current.type]: [{ id, params: { ...current.node.params, ...values } }] });
       },
       batchUpdates(operation) {
-        if (disposed) throw new Error('Scene is disposed');
+        if (disposed) {
+          throw new Error('Scene is disposed');
+        }
         batchDepth++;
         try {
           return operation();
@@ -647,7 +641,9 @@ export const createScene = async (
 
       onObjectClick(callback) {
         objectClickListeners.add(callback);
-        return () => { objectClickListeners.delete(callback); };
+        return () => {
+          objectClickListeners.delete(callback);
+        };
       },
 
       onCardState(cb) {
@@ -703,7 +699,9 @@ export const createScene = async (
       },
 
       dispose(): void {
-        if (disposed) return;
+        if (disposed) {
+          return;
+        }
         disposed = true;
         for (const callback of disposeListeners) {
           try {

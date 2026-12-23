@@ -18,13 +18,20 @@ const SEGMENTS = { width: 16, height: 8 };
 /** kind → BufferGeometry（未知 kind 返回 null） */
 export const createPrimitiveGeometry = (kind: string): THREE.BufferGeometry | null => {
   switch (kind) {
-    case 'Box': return new THREE.BoxGeometry(1, 1, 1);
-    case 'Sphere': return new THREE.SphereGeometry(0.5, SEGMENTS.width, SEGMENTS.height);
-    case 'Cylinder': return new THREE.CylinderGeometry(0.5, 0.5, 1, SEGMENTS.width);
-    case 'Plane': return new THREE.PlaneGeometry(1, 1);
-    case 'Cone': return new THREE.ConeGeometry(0.5, 1, SEGMENTS.width);
-    case 'Torus': return new THREE.TorusGeometry(0.5, 0.2, SEGMENTS.height, SEGMENTS.width);
-    default: return null;
+    case 'Box':
+      return new THREE.BoxGeometry(1, 1, 1);
+    case 'Sphere':
+      return new THREE.SphereGeometry(0.5, SEGMENTS.width, SEGMENTS.height);
+    case 'Cylinder':
+      return new THREE.CylinderGeometry(0.5, 0.5, 1, SEGMENTS.width);
+    case 'Plane':
+      return new THREE.PlaneGeometry(1, 1);
+    case 'Cone':
+      return new THREE.ConeGeometry(0.5, 1, SEGMENTS.width);
+    case 'Torus':
+      return new THREE.TorusGeometry(0.5, 0.2, SEGMENTS.height, SEGMENTS.width);
+    default:
+      return null;
   }
 };
 

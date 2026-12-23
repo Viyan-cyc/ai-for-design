@@ -50,15 +50,14 @@ const hasNestedSelection = (bridge: Bridge): boolean => {
 };
 
 /** 计算对齐 patch（基准物体不动，其余向基准看齐） */
-export const computeAlign = (
-  bridge: Bridge,
-  axis: AlignAxis,
-  mode: AlignMode,
-): PositionPatch[] => {
+export const computeAlign = (bridge: Bridge, axis: AlignAxis, mode: AlignMode): PositionPatch[] => {
   if (hasNestedSelection(bridge)) {
     return [];
   }
   const ids = bridge.selectedIds;
+  if (bridge.getEditCapabilities(ids).protectedNode) {
+    return [];
+  }
   const anchorId = bridge.anchorId;
   if (!anchorId || ids.length < 2) {
     return [];
@@ -71,13 +70,14 @@ export const computeAlign = (
   }
 
   // 基准参照值
-  const anchorValue = mode === 'origin'
-    ? anchorObj.getWorldPosition(new THREE.Vector3()).getComponent(ai)
-    : mode === 'center'
-      ? anchorBox.getCenter(new THREE.Vector3()).getComponent(ai)
-      : mode === 'min'
-        ? anchorBox.min.getComponent(ai)
-        : anchorBox.max.getComponent(ai);
+  const anchorValue =
+    mode === 'origin'
+      ? anchorObj.getWorldPosition(new THREE.Vector3()).getComponent(ai)
+      : mode === 'center'
+        ? anchorBox.getCenter(new THREE.Vector3()).getComponent(ai)
+        : mode === 'min'
+          ? anchorBox.min.getComponent(ai)
+          : anchorBox.max.getComponent(ai);
 
   const patches: PositionPatch[] = [];
   for (const id of ids) {
@@ -90,13 +90,14 @@ export const computeAlign = (
       continue;
     }
     // 当前物体同模式参照值
-    const currentValue = mode === 'origin'
-      ? obj.getWorldPosition(new THREE.Vector3()).getComponent(ai)
-      : mode === 'center'
-        ? box.getCenter(new THREE.Vector3()).getComponent(ai)
-        : mode === 'min'
-          ? box.min.getComponent(ai)
-          : box.max.getComponent(ai);
+    const currentValue =
+      mode === 'origin'
+        ? obj.getWorldPosition(new THREE.Vector3()).getComponent(ai)
+        : mode === 'center'
+          ? box.getCenter(new THREE.Vector3()).getComponent(ai)
+          : mode === 'min'
+            ? box.min.getComponent(ai)
+            : box.max.getComponent(ai);
     const pos = offsetInWorld(obj, ai, anchorValue - currentValue);
     patches.push({ id, position: [pos.x, pos.y, pos.z] });
   }
@@ -104,11 +105,11 @@ export const computeAlign = (
 };
 
 /** 计算分布 patch（≥3 物体，按包围盒中心在首尾之间等距） */
-export const computeDistribute = (
-  bridge: Bridge,
-  axis: AlignAxis,
-): PositionPatch[] => {
+export const computeDistribute = (bridge: Bridge, axis: AlignAxis): PositionPatch[] => {
   const ids = bridge.selectedIds;
+  if (bridge.getEditCapabilities(ids).protectedNode) {
+    return [];
+  }
   if (ids.length < 3) {
     return [];
   }
@@ -133,11 +134,14 @@ export const computeDistribute = (
   }
   const first = items[0]!.center;
   const step = (items[items.length - 1]!.center - first) / (items.length - 1);
-  return items.slice(1, -1).map((item, i) => {
-    const target = first + step * (i + 1);
-    const pos = offsetInWorld(item.obj, ai, target - item.center);
-    return { id: item.id, position: [pos.x, pos.y, pos.z] as [number, number, number] };
-  }).filter((patch) => !bridge.isLocked(patch.id));
+  return items
+    .slice(1, -1)
+    .map((item, i) => {
+      const target = first + step * (i + 1);
+      const pos = offsetInWorld(item.obj, ai, target - item.center);
+      return { id: item.id, position: [pos.x, pos.y, pos.z] as [number, number, number] };
+    })
+    .filter((patch) => !bridge.isLocked(patch.id));
 };
 
 /** 应用 patch（bridge.commit 内调用；label 进撤销栈）。v3：按所属分组聚合 position 片段 */

@@ -30,8 +30,7 @@ export interface SceneMeta {
 
 /** 环境配置（v3：preset 收窄，统一 RoomEnvironment，只暴露强度） */
 export interface SceneEnvironment {
-
-  /** 背景色 hex；透明背景用 null（配 CSS） */
+  // 背景色 hex；透明背景用 null（配 CSS）
   background: ColorHex | null;
 
   /** IBL 环境强度；null = 不启用环境贴图 */
@@ -156,6 +155,7 @@ export interface RendererConfig {
   shadowMapSize?: number;
   antialias?: boolean;
   logarithmicDepthBuffer?: boolean;
+
   /** 0 = 不额外限制（仍受浏览器刷新率限制）。 */
   maxFps?: number;
   renderMode?: 'demand' | 'continuous';
@@ -170,8 +170,7 @@ export interface RendererConfig {
  * type = cards/registry 注册的组件 key；显示内容从本节点 params 自动注入（生产数据源）。
  */
 export interface CardSpec {
-
-  /** 卡片组件注册名（cards/registry 的 components 表 key） */
+  // 卡片组件注册名（cards/registry 的 components 表 key）
   type: string;
 
   /** 显示触发：'always'（默认，常显）/ 'click'（点击物体切换，互斥关闭其余 click 卡片） */
@@ -186,8 +185,7 @@ export interface CardSpec {
  * type = 所在分组 key；id 全场唯一（幂等键）。
  */
 export interface SceneNode {
-
-  /** 场景内唯一 id（幂等键） */
+  // 场景内唯一 id（幂等键）
   id: string;
 
   /** 父节点 id；根节点为 null/缺省（可跨分组组树，父先建） */
@@ -214,8 +212,17 @@ export type TypedSceneNode = SceneNode & { type: string };
 
 /** 保留 key：不作为 type 分组解析 */
 export const RESERVED_KEYS = new Set([
-  'version', 'meta', 'map', 'scene', 'camera', 'lights', 'controls', 'renderer', 'remove',
-  '__visuals', '__materialLib',
+  'version',
+  'meta',
+  'map',
+  'scene',
+  'camera',
+  'lights',
+  'controls',
+  'renderer',
+  'remove',
+  '__visuals',
+  '__materialLib',
 ]);
 
 /**
@@ -378,8 +385,7 @@ export interface MaterialLibEntry {
 
 /** 增量更新结果（幂等性断言/日志用） */
 export interface UpdateStats {
-
-  /** 本次新创建的节点 id */
+  // 本次新创建的节点 id
   created: string[];
 
   /** 本次原地更新（未重建实例）的节点 id */
@@ -412,7 +418,7 @@ export interface FactoryContext {
  * 不再是"只存数据不更新模型"的静默行为。
  */
 export interface NodeFactoryDefinition {
-  /** Preflight only: reject invalid input without changing live state or retaining resources. */
+  // Preflight only: reject invalid input without changing live state or retaining resources.
   validate?(next: SceneNode): void;
   create(node: SceneNode, context: FactoryContext): import('three').Object3D | null;
   update?(
@@ -462,8 +468,7 @@ const jsonValueEqual = (x: unknown, y: unknown): boolean => {
 
 /** 射线拾取结果 */
 export interface PickResult {
-
-  /** 命中物体的场景 id（沿父链回溯到最近的有 id 的祖先） */
+  // 命中物体的场景 id（沿父链回溯到最近的有 id 的祖先）
   id: string;
 
   /** 命中的 three.js 对象（叶子 mesh） */
@@ -491,8 +496,7 @@ export interface CardState {
 
 /** 逐 mesh 清单条目（子网格槽位层用） */
 export interface MeshSpecEntry {
-
-  /** 槽位 key = GLB 内部名称路径（未命名节点 #索引兜底；同资产实例间结构一致，key 稳定） */
+  // 槽位 key = GLB 内部名称路径（未命名节点 #索引兜底；同资产实例间结构一致，key 稳定）
   key: string;
 
   /** mesh 显示名（GLB 节点名） */

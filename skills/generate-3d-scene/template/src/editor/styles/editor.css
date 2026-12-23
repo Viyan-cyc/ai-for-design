@@ -132,8 +132,12 @@
 }
 
 /* Multi-line color controls align their row label with the first input line. */
-.ed-row:has(> .color-input) { align-items: flex-start; }
-.ed-row:has(> .color-input) > .ed-label { padding-top: 4px; }
+.ed-row:has(> .color-input) {
+  align-items: flex-start;
+}
+.ed-row:has(> .color-input) > .ed-label {
+  padding-top: 4px;
+}
 
 .ed-row > label:first-child,
 .ed-label {
@@ -165,18 +169,57 @@
 }
 
 /* A quiet, consistent editor surface with visible keyboard focus. */
-.edit-scope { font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif; font-size: 12px; line-height: 1.5; }
-.edit-scope button { font-family: inherit; transition: background-color .15s, color .15s; }
-.edit-scope button:focus-visible, .edit-scope summary:focus-visible { outline: 2px solid var(--ed-accent); outline-offset: 2px; }
-.edit-scope input[type='number'], .edit-scope input[type='text'], .edit-scope select { min-height: 28px; }
-.edit-scope ::-webkit-scrollbar { width: 5px; height: 5px; }
-.edit-scope ::-webkit-scrollbar-thumb { background: #d3d8e0; border-radius: 8px; }
-.edit-scope ::-webkit-scrollbar-track { background: transparent; }
+.edit-scope {
+  font-family:
+    Inter,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    'Microsoft YaHei',
+    sans-serif;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.edit-scope button {
+  font-family: inherit;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+.edit-scope button:focus-visible,
+.edit-scope summary:focus-visible {
+  outline: 2px solid var(--ed-accent);
+  outline-offset: 2px;
+}
+.edit-scope input[type='number'],
+.edit-scope input[type='text'],
+.edit-scope select {
+  min-height: 28px;
+}
+.edit-scope ::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+.edit-scope ::-webkit-scrollbar-thumb {
+  background: #d3d8e0;
+  border-radius: 8px;
+}
+.edit-scope ::-webkit-scrollbar-track {
+  background: transparent;
+}
 @media (max-width: 900px) {
-  .ed-panel--left { width: 200px; }
-  .ed-panel--right { width: 264px; }
+  .ed-panel--left {
+    width: 200px;
+  }
+  .ed-panel--right {
+    width: 264px;
+  }
 }
 @media (max-width: 620px) {
-  .ed-panel--left { width: 150px; }
-  .ed-panel--right { width: 230px; }
+  .ed-panel--left {
+    width: 150px;
+  }
+  .ed-panel--right {
+    width: 230px;
+  }
 }

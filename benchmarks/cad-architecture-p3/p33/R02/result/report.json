@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "status": "ready",
+  "toolVersion": "0.3.0-dev",
+  "inputSha256": "c4684b54f728b605dfb37662ff192589f6db323998b8364b0a0d874de8cb4241",
+  "optionsSha256": "46623853c9b7b54d04082775cb53d6674de1d02e885a863290b6ca7e2f677a86",
+  "unit": "mm",
+  "transforms": {
+    "L1": {
+      "forward": [
+        0.001,
+        0,
+        0,
+        0,
+        -0.001,
+        0
+      ],
+      "inverse": [
+        1000,
+        0,
+        0,
+        0,
+        -1000,
+        0
+      ]
+    }
+  },
+  "issues": [],
+  "assumptions": [
+    "楼层、图层、洞口高度与中心线墙厚采用显式选项。双边墙厚按边距量取。",
+    "边界为外墙中心线，楼板厚度默认 0.18 m。多层仅平移对齐，不推断楼梯连通。",
+    "L1 墙交点与接角 6 处"
+  ],
+  "entities": {
+    "total": 11,
+    "ignored": 0,
+    "used": 11,
+    "unresolved": 0
+  }
+}

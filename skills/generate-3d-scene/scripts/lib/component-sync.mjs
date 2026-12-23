@@ -24,9 +24,62 @@ export async function treeHashes(root,prefix=''){
 }
 const digest=map=>sha(JSON.stringify(Object.entries(map).sort(([a],[b])=>a.localeCompare(b))));
 export async function syncBaseline(root){return digest(await treeHashes(root));}
-async function verifyNative(source){
- const folder=join(source,'docs/intake');let names;try{names=await readdir(folder);}catch(e){if(e.code==='ENOENT')return;throw e;}
- for(const name of names.filter(n=>n.endsWith('.json'))){const r=decode(await readFile(join(folder,name)));for(const [rel,expected] of Object.entries(r.owned)){if(!validRel(rel))throw Error('非法入库记录路径');await safePath(join(source,rel));const b=await read(join(source,rel));if(!b||sha(b)!==expected)throw Error('入库源码/文档已变化，请先完成组件更新：'+rel);}}
+// Text transformations are diagnostic only. Only the original bytes can pass.
+function explainMismatch(rel, bytes, expected) {
+  if (!/\.(?:[cm]?[jt]sx?|vue|css|json|html|md)$/i.test(rel) || bytes.includes(0)) return 'unknown';
+  const text = bytes.toString('utf8');
+  if (!Buffer.from(text).equals(bytes)) return 'unknown';
+  const plain = text.replace(/^\uFEFF/, '');
+  const lf = plain.replaceAll('\r\n', '\n');
+  for (const candidate of new Set([plain, lf, lf.replaceAll('\n', '\r\n')])) {
+    for (const prefix of ['', '\uFEFF']) {
+      if (sha(prefix + candidate) !== expected) continue;
+      const bom = !!prefix !== text.startsWith('\uFEFF');
+      return candidate === plain ? 'bom' : bom ? 'eol+bom' : 'eol';
+    }
+  }
+  return 'unknown';
+}
+
+export async function inspectNative(source) {
+  const folder = join(source, 'docs/intake');
+  await safePath(folder);
+  const names = await readdir(folder).catch(error => {
+    if (error.code === 'ENOENT') return [];
+    throw error;
+  });
+  const issues = [];
+  for (const name of names.filter(n => n.endsWith('.json')).sort()) {
+    const record = join(folder, name);
+    await safePath(record);
+    const owned = decode(await readFile(record))?.owned;
+    if (!owned || typeof owned !== 'object' || Array.isArray(owned) || !Object.keys(owned).length)
+      throw Error('无效入库记录：' + name);
+    for (const [rel, expected] of Object.entries(owned)) {
+      if (!validRel(rel)) throw Error('非法入库记录路径：' + rel);
+      if (typeof expected !== 'string' || !/^[a-f0-9]{64}$/.test(expected))
+        throw Error('无效入库摘要：' + rel);
+      const file = join(source, rel);
+      await safePath(file);
+      const bytes = await read(file);
+      const actual = bytes ? sha(bytes) : null;
+      if (actual !== expected) issues.push({
+        record: name, path: rel, expected, actual,
+        reason: bytes ? explainMismatch(rel, bytes, expected) : 'missing',
+      });
+    }
+  }
+  return issues;
+}
+
+export async function verifyNative(source) {
+  const issues = await inspectNative(source);
+  if (issues.length) {
+    const error = Error('入库源码/文档已变化，请先完成组件更新：' +
+      issues.map(i => i.path + ' [' + i.reason + ']').join('；'));
+    error.issues = issues;
+    throw error;
+  }
 }
 async function verifyPrior(target){
  const raw=await read(join(target,MANIFEST));if(!raw)return null;

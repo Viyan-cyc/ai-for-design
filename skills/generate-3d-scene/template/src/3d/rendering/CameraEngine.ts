@@ -18,12 +18,7 @@ export class CameraEngine {
       const o = config.orthographic;
       this.camera = new THREE.OrthographicCamera(o.left, o.right, o.top, o.bottom, 0.1, 2000);
     } else {
-      this.camera = new THREE.PerspectiveCamera(
-        config.fov ?? 50,
-        aspect,
-        config.near ?? 0.1,
-        config.far ?? 2000,
-      );
+      this.camera = new THREE.PerspectiveCamera(config.fov ?? 50, aspect, config.near ?? 0.1, config.far ?? 2000);
     }
     this.camera.position.set(...config.position);
     this.camera.lookAt(this.lookTarget);
@@ -56,7 +51,8 @@ export class CameraEngine {
       this.lastPerspNear = old.near;
     }
     const distance = old.position.distanceTo(this.lookTarget);
-    const height = distance * Math.tan(THREE.MathUtils.degToRad(old instanceof THREE.PerspectiveCamera ? old.fov : 50) / 2) * 2;
+    const height =
+      distance * Math.tan(THREE.MathUtils.degToRad(old instanceof THREE.PerspectiveCamera ? old.fov : 50) / 2) * 2;
     let next: THREE.PerspectiveCamera | THREE.OrthographicCamera;
     if (type === 'OrthographicCamera') {
       const halfH = height / 2;

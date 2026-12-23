@@ -312,6 +312,7 @@ export default defineConfig([
   globalIgnores([
     '**/*.d.ts',
     'dist/',
+    'offline/',
     'build/',
     'coverage/',
     'node_modules/',

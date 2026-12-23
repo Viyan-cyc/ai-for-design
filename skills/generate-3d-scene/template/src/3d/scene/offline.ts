@@ -17,15 +17,16 @@ declare global {
   }
 }
 
-export const offlineData = (): OfflineData | undefined => typeof window === 'undefined' ? undefined : window.__scene3dOffline;
+export const offlineData = (): OfflineData | undefined =>
+  typeof window === 'undefined' ? undefined : window.__scene3dOffline;
 
 // Package resources are shared by instances and undo snapshots for the page lifetime.
 const resourceUrls = new Map<string, string>();
 if (typeof window !== 'undefined') {
-window.addEventListener?.('pagehide', () => {
-  resourceUrls.forEach((url) => URL.revokeObjectURL(url));
-  resourceUrls.clear();
-});
+  window.addEventListener?.('pagehide', () => {
+    resourceUrls.forEach((url) => URL.revokeObjectURL(url));
+    resourceUrls.clear();
+  });
 }
 
 export const offlineResource = (url: string): string => {
@@ -40,7 +41,11 @@ export const offlineResource = (url: string): string => {
     ? new URL('./', pageUrl)
     : new URL('https://offline.invalid/preview/');
   const absolute = new URL(url.replace(/^\/(?!\/)/, ''), base);
-  if (absolute.protocol !== base.protocol || absolute.host !== base.host || !absolute.pathname.startsWith(base.pathname)) {
+  if (
+    absolute.protocol !== base.protocol ||
+    absolute.host !== base.host ||
+    !absolute.pathname.startsWith(base.pathname)
+  ) {
     throw new Error(`离线预览无法读取资源：${url}`);
   }
   const key = decodeURIComponent(absolute.pathname.slice(base.pathname.length));
@@ -50,17 +55,17 @@ export const offlineResource = (url: string): string => {
   }
   const cached = resourceUrls.get(key);
   if (cached) {
-return cached;
-}
+    return cached;
+  }
   const match = /^data:([^;]+);base64,(.*)$/s.exec(resource);
   if (!match || match[1] === undefined || match[2] === undefined) {
-throw new Error(`离线资源格式错误：${key}`);
-}
+    throw new Error(`离线资源格式错误：${key}`);
+  }
   const binary = atob(match[2]);
   const bytes = new Uint8Array(binary.length);
   for (let index = 0; index < binary.length; index += 1) {
-bytes[index] = binary.charCodeAt(index);
-}
+    bytes[index] = binary.charCodeAt(index);
+  }
   const urlValue = URL.createObjectURL(new Blob([bytes], { type: match[1] }));
   resourceUrls.set(key, urlValue);
   return urlValue;
@@ -84,4 +89,3 @@ export const showSceneError = (error: unknown): void => {
   }
   panel.textContent = `场景加载失败：${error instanceof Error ? error.message : String(error)}`;
 };
-

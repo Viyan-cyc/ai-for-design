@@ -106,6 +106,7 @@ export default defineConfig(async()=>{const mapAliases=await mapRenderer(fileURL
   cacheDir: fileURLToPath(new URL('./.cache/vite', import.meta.url)),
   plugins: [vue(), textureUploadPlugin(), sceneSavePlugin()],
   resolve: {
+    dedupe: ['three'],
     alias: [{find:'@',replacement:fileURLToPath(new URL('./src',import.meta.url))},...mapAliases],
   },
   optimizeDeps:{include:['vue',...(mapAliases.length?['maplibre-gl']:[])]},

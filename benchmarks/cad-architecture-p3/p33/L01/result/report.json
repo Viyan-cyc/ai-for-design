@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "status": "ready",
+  "toolVersion": "0.3.0-dev",
+  "inputSha256": "ececc6ac2150a61c7143bc72da9db1bad1cf69ff9713c6b03a1dbaaad3e30690",
+  "optionsSha256": "dd942444d4f2500c8cd08b70bf5cb33ddafc4d8f800c26fd5bf2585c56735f31",
+  "unit": "mm",
+  "transforms": {
+    "L1": {
+      "forward": [
+        0.001,
+        0,
+        0,
+        0,
+        -0.001,
+        0
+      ],
+      "inverse": [
+        1000,
+        0,
+        0,
+        0,
+        -1000,
+        0
+      ]
+    }
+  },
+  "issues": [],
+  "assumptions": [
+    "楼层、图层、洞口高度与中心线墙厚采用显式选项。双边墙厚按边距量取。",
+    "仅为指定局部墙段，不生成楼板或完整房间。",
+    "L1 墙交点与接角 1 处"
+  ],
+  "entities": {
+    "total": 4,
+    "ignored": 0,
+    "used": 4,
+    "unresolved": 0
+  }
+}

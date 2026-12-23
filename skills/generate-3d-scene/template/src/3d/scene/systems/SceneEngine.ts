@@ -10,11 +10,26 @@
  */
 import * as THREE from 'three';
 import type {
-  FactoryContext, LegacyFactory, MaterialLibEntry, MeshSpecEntry, ModelSpecReport,
-  NodeFactoryDefinition, SceneData, SceneNode, TreeSceneFragment, UpdateStats, Vec3,
+  FactoryContext,
+  LegacyFactory,
+  MaterialLibEntry,
+  MeshSpecEntry,
+  ModelSpecReport,
+  NodeFactoryDefinition,
+  SceneData,
+  SceneNode,
+  TreeSceneFragment,
+  UpdateStats,
+  Vec3,
 } from '../types';
 import { RESERVED_KEYS, paramsEqual } from '../types';
-import { applyVisualOverride, findBySlotKey, NON_MATERIAL_VISUAL_KEYS, unnamedChildIndex, type VisualOverride } from '../../materials/materials';
+import {
+  applyVisualOverride,
+  findBySlotKey,
+  NON_MATERIAL_VISUAL_KEYS,
+  unnamedChildIndex,
+  type VisualOverride,
+} from '../../materials/materials';
 import { getResourceScope, acquireObjectResources, syncObjectResources } from '../resources';
 
 /** 引擎内部节点记录（索引项） */
@@ -93,10 +108,7 @@ export class SceneEngine {
    * 本方法新增的订阅不会被后一次赋值清掉。
    * @returns 退订函数
    */
-  subscribeNodeEvent(
-    event: 'created' | 'removed' | 'updated',
-    callback: (id: string) => void,
-  ): () => void {
+  subscribeNodeEvent(event: 'created' | 'removed' | 'updated', callback: (id: string) => void): () => void {
     const list = this.nodeEventSubs[event];
     list.push(callback);
     return () => {
@@ -115,8 +127,8 @@ export class SceneEngine {
 
   /** 触发生命周期（旧单槽 + 多订阅都走这里） */
   private emitNodeEvent(event: 'created' | 'removed' | 'updated', id: string): void {
-    const single = event === 'created' ? this.onNodeCreated
-      : event === 'removed' ? this.onNodeRemoved : this.onNodeUpdated;
+    const single =
+      event === 'created' ? this.onNodeCreated : event === 'removed' ? this.onNodeRemoved : this.onNodeUpdated;
     single?.(id);
     for (const cb of [...this.nodeEventSubs[event]]) {
       cb(id);
@@ -144,11 +156,7 @@ export class SceneEngine {
       this.scene.background = null;
     }
     if (env.fog) {
-      this.scene.fog = new THREE.Fog(
-        new THREE.Color(env.fog.color),
-        env.fog.near,
-        env.fog.far,
-      );
+      this.scene.fog = new THREE.Fog(new THREE.Color(env.fog.color), env.fog.near, env.fog.far);
     } else {
       this.scene.fog = null;
     }
@@ -169,11 +177,7 @@ export class SceneEngine {
    * - NodeFactoryDefinition：typed create/update/dispose 契约
    * @param context definition 形态需要（create/update/dispose 回调参数）；function 形态可缺省
    */
-  registerFactory(
-    type: string,
-    factory: LegacyFactory | NodeFactoryDefinition,
-    context?: FactoryContext,
-  ): void {
+  registerFactory(type: string, factory: LegacyFactory | NodeFactoryDefinition, context?: FactoryContext): void {
     if (typeof factory === 'function') {
       this.factories.set(type, { definition: null, legacy: factory });
       return;
@@ -257,6 +261,10 @@ export class SceneEngine {
         return report.meshes;
       }
     }
+    const policy = this.editPolicy(nodeId);
+    if (policy && !entry.node.params?.part && entry.obj.children.some((child) => this.entries.has(child.name))) {
+      return [];
+    }
     return this.collectInstanceMeshes(entry.obj);
   }
 
@@ -270,7 +278,7 @@ export class SceneEngine {
     const out: MeshSpecEntry[] = [];
     root.traverse((child) => {
       const mesh = child as THREE.Mesh;
-      if (!mesh.isMesh || !mesh.geometry) {
+      if (!mesh.isMesh || !mesh.geometry || mesh.userData.helper) {
         return;
       }
       const geo = mesh.geometry;
@@ -418,7 +426,10 @@ export class SceneEngine {
    * 返回局部 transform（相对模型节点）+ 该 mesh 自己的世界包围盒 + 材质概要。
    * 未命中返回 null（模型重导出改名等场景）。
    */
-  getSubMeshInfo(nodeId: string, slotKey: string): {
+  getSubMeshInfo(
+    nodeId: string,
+    slotKey: string,
+  ): {
     position: Vec3;
     rotation: Vec3;
     scale: Vec3;
@@ -470,7 +481,16 @@ export class SceneEngine {
   // ---- 生命周期 ----
 
   /** 应用编辑器视觉层（单物体；增量合入——slots 逐槽合并，槽内字段覆盖） */
+  private guardVisual(id: string, visual?: VisualOverride | null): void {
+    const slots = [visual, ...Object.values(visual?.slots ?? {})];
+    const transformed = slots.some((slot) => slot && ('position' in slot || 'rotation' in slot || 'scale' in slot));
+    if (this.editPolicy(id) && transformed) {
+      throw new Error('受保护的子网格不可变换');
+    }
+  }
+
   applyVisual(id: string, visual: VisualOverride | null): void {
+    this.guardVisual(id, visual);
     const obj = this.entries.get(id)?.obj;
     if (!obj) {
       return;
@@ -497,9 +517,10 @@ export class SceneEngine {
     // 纯开关增量（不含任何材质字段）不重放材质——避免材质已编辑物体的显隐/锁定
     // 操作反复克隆材质（旧 clone 不释放）+ 贴图异步重赋。
     // slots 增量（槽位换材质/隐藏）必须走 full——槽位命中在 applyVisualOverride 内部定位
-    const hasMaterialField = visual.materialType !== undefined
-      || visual.slots !== undefined
-      || Object.entries(visual).some(([k, v]) => v !== undefined && !NON_MATERIAL_VISUAL_KEYS.has(k));
+    const hasMaterialField =
+      visual.materialType !== undefined ||
+      visual.slots !== undefined ||
+      Object.entries(visual).some(([k, v]) => v !== undefined && !NON_MATERIAL_VISUAL_KEYS.has(k));
     this.visuals.set(id, merged);
     applyVisualOverride(obj, merged, hasMaterialField ? 'full' : 'switches');
     // P3-RRR1：材质路径会 clone/替换 mesh.material——资源集对账（新材质登记、
@@ -530,6 +551,7 @@ export class SceneEngine {
 
   /** 覆盖式写入视觉层（整条替换，不合并）——材料库链接/断开需清理互斥字段时用 */
   replaceVisual(id: string, visual: VisualOverride): void {
+    this.guardVisual(id, visual);
     const obj = this.entries.get(id)?.obj;
     if (!obj) {
       return;
@@ -606,7 +628,9 @@ export class SceneEngine {
     // 资源登记（P3-RR1/RRRR1）：按实际资源粒度 exclusive 登记；recreate 时子节点
     // 实体先重挂到新实例（recreateNode），收集须跳过业务子节点子树（归各自登记）
     acquireObjectResources(
-      getResourceScope(this), node.id, obj,
+      getResourceScope(this),
+      node.id,
+      obj,
       (o) => o !== obj && this.entries.get(o.name)?.obj === o,
     );
     this.attachObject(type, node, obj);
@@ -722,17 +746,64 @@ export class SceneEngine {
    *                  不存在 → create
    * 3. params 整块替换；__visuals 应用编辑器视觉层
    */
-  /** Validate the entire batch before removals, transforms or factory updates.
-   * Snapshot mode uses incoming values alone; omitted params mean defaults.
-   * This covers registered validators, not arbitrary factory exceptions.
-   */
+  // Validate the entire batch before removals, transforms or factory updates.
+  // Snapshot mode uses incoming values alone; omitted params mean defaults.
+  // This covers registered validators, not arbitrary factory exceptions.
+  //
+  // Factories may constrain edits without importing editor code.
+  externalCoordinates = false;
+
+  private readonly editPolicies = new Map<string, (node: SceneNode) => 'fixed' | 'planar' | 'root'>();
+
+  registerEditPolicy(type: string, resolve: (node: SceneNode) => 'fixed' | 'planar' | 'root'): void {
+    this.editPolicies.set(type, resolve);
+  }
+
+  editPolicy(id: string) {
+    const entry = this.entries.get(id);
+    return entry && this.editPolicies.get(entry.type)?.(entry.node);
+  }
+
   validateFragment(frag: TreeSceneFragment, snapshot = false): void {
-    for (const [type, nodes] of extractGroups(frag)) {
+    for (const [id, visual] of Object.entries(frag.__visuals ?? {})) {
+      this.guardVisual(id, visual);
+    }
+    const groups = extractGroups(frag);
+    for (const [type] of this.editPolicies) {
+      const current = this.getNodesWithType(type);
+      const ids = new Set(current.map((node) => node.id));
+      const incoming = Array.from(groups).find(([key]) => key === type)?.[1] ?? [];
+      if (snapshot && (incoming.length !== ids.size || new Set(incoming.map((node) => node.id)).size !== ids.size)) {
+        throw new Error('受保护的结构不完整或有重复节点');
+      }
+      if (ids.size && incoming.some((node) => !ids.has(node.id))) {
+        throw new Error('不能新增受保护的构件');
+      }
+      if (frag.remove?.some((id) => ids.has(id))) {
+        throw new Error('不能删除受保护的构件');
+      }
+    }
+    for (const [type, nodes] of groups) {
+      for (const node of nodes) {
+        if (this.editPolicy(node.id) && this.getNodeType(node.id) !== type) {
+          throw new Error('不能更换受保护的构件类型');
+        }
+      }
       const validate = this.factories.get(type)?.definition?.validate;
-      if (!validate) continue;
+      if (!validate) {
+        continue;
+      }
       for (const incoming of nodes) {
         const previous = snapshot ? undefined : this.entries.get(incoming.id)?.node;
         const next = { ...previous, ...stripUndefined(incoming) } as SceneNode;
+        if (this.externalCoordinates && this.editPolicy(next.id) === 'root') {
+          const original = this.getNode(next.id);
+          if (
+            JSON.stringify([next.position, next.rotation]) !== JSON.stringify([original?.position, original?.rotation])
+          ) {
+            throw new Error('地图锚点不可移动');
+          }
+        }
         validate(structuredClone(next));
       }
     }
@@ -834,6 +905,13 @@ export class SceneEngine {
    * transform/card/父链不因片段只带 params 而丢失。
    * @returns 'updated'（原地，含无变化）| 'rebuild'（触发了局部重建）
    */
+  private movedRoot(next: SceneNode, previous: SceneNode): boolean {
+    if (this.editPolicy(next.id) !== 'root') {
+      return false;
+    }
+    return JSON.stringify([next.position, next.rotation]) !== JSON.stringify([previous.position, previous.rotation]);
+  }
+
   private updateNodeInPlace(entry: NodeEntry, incoming: SceneNode): 'updated' | 'rebuild' {
     const { obj } = entry;
 
@@ -889,13 +967,19 @@ export class SceneEngine {
     entry.node = next;
 
     if (!changed || incoming.params === undefined) {
+      if (this.movedRoot(next, previous)) {
+        this.emitNodeEvent('updated', next.id);
+      }
       return 'updated';
     }
 
     const factory = this.factories.get(entry.type);
     if (factory?.definition?.update) {
       const verdict = factory.definition.update(
-        obj, next, previous, this.factoryContext ?? this.defaultFactoryContext(),
+        obj,
+        next,
+        previous,
+        this.factoryContext ?? this.defaultFactoryContext(),
       );
       if (verdict === 'rebuild') {
         // 结构参数：局部重建（next 已是完整节点——保 transform/card/父链；
@@ -925,6 +1009,9 @@ export class SceneEngine {
 
   /** 删除物体（含子树级联），返回全部被删 id */
   removeObject(id: string): string[] {
+    if (this.editPolicy(id)) {
+      throw new Error('结构已保护，不能删除');
+    }
     const entry = this.entries.get(id);
     if (!entry) {
       return [];

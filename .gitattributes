@@ -12,3 +12,4 @@ skills/generate-3d-scene/references/component-catalog.md -text
 skills/generate-3d-scene/references/component-docs/*.md -text
 skills/generate-3d-scene/vendor/components.json -text
 skills/generate-3d-scene/vendor/components-sync.json -text
+skills/generate-3d-scene/vendor/cad/** -text
