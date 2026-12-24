@@ -4,7 +4,12 @@ import { mkdtempSync, rmSync, writeFileSync, readFileSync, mkdirSync, statSync }
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { acquireCadGuard, ensureCadPython } from '../../skills/generate-3d-scene/scripts/lib/cad-python.mjs';
-const lock = new URL('../../skills/generate-3d-scene/vendor/cad/win32-x64-cp312.txt', import.meta.url);
+const lock = new URL(
+  process.platform === 'darwin'
+    ? '../../skills/generate-3d-scene/scripts/lib/darwin-' + process.arch + '-cp312.txt'
+    : '../../skills/generate-3d-scene/vendor/cad/win32-x64-cp312.txt',
+  import.meta.url,
+);
 const throws = (args, code) => assert.throws(() => ensureCadPython(args), { code });
 test('generation-only CAD Python preflight never falls back from invalid explicit path', () => {
   throws({ pythonPath: 'relative.exe' }, 'PYTHON_PATH');

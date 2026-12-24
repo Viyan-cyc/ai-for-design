@@ -9,7 +9,7 @@ import { planImageInfo } from '../../skills/generate-3d-scene/scripts/lib/plan-i
 const cli = 'skills/generate-3d-scene/scripts/prepare-floorplan.mjs';
 const inputs = 'benchmarks/floorplan-to-3d/inputs';
 const image = join(inputs, 'home.png');
-const env = { ...process.env, SCENE3D_PLAN_PYTHON: 'missing-python-for-test' };
+const env = { ...process.env, PATH: '' };
 const run = (...args) =>
   execFileSync(process.execPath, [cli, image, ...args], {
     env,
@@ -41,7 +41,7 @@ test('missing reading never silently switches to Python', () => {
     encoding: 'utf8',
   });
   assert.notEqual(r.status, 0);
-  assert.match(r.stderr, /--reading.*--python/);
+  assert.match(r.stderr, /多模态.*--reading/);
   assert(!existsSync(out));
 });
 
@@ -63,4 +63,13 @@ test('JPEG EXIF orientation and PNG image limits are checked without decoding', 
   png.writeUInt32BE(10001, 16);
   assert.throws(() => planImageInfo(png));
   assert.throws(() => planImageInfo(Buffer.from('bad')));
+});
+
+test('removed detector and unbound study cannot produce projects', () => {
+  for (const flag of ['--python', '--study']) {
+    const out = join(tmpdir(), 'rejected-' + process.pid + flag);
+    const result = spawnSync(process.execPath, [cli, image, flag, '--out', out], { env });
+    assert.notEqual(result.status, 0);
+    assert(!existsSync(out));
+  }
 });

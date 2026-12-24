@@ -39,7 +39,7 @@ d.saveas(sys.argv[2])`,source,dest]);
     if(!v.page||!v.scale||!existsSync(wheel)||v.oda)throw Error('需 --page 页码 --scale 比例分母 --wheel pypdf-6.10.0-py3-none-any.whl');
     const crop=v.crop?.split(',')||[];
     if(crop.length&&(crop.length!==4||crop.some(x=>!Number.isFinite(Number(x)))))throw Error('裁剪框需要四个数值');
-    const py=ensureCadPython().executable;
+    const py=ensureCadPython({ mode: 'prepare' }).executable;
     run(py,['-I',join(scripts,'lib/pdf_vectors.py'),input,'--page',v.page,'--scale',v.scale,'--wheel',resolve(wheel),'--out',out,...(v['wall-layer']?['--wall-layer',v['wall-layer']]:[]),...(crop.length?['--crop',...crop]:[])],[2]);
   }else if(kind==='.dwg'){
     if(!v.oda||!isAbsolute(v.oda)||!existsSync(v.oda)||extname(v.oda).toLowerCase()!=='.exe')throw Error('DWG 需显式提供本机已获授权的 --oda 完整路径');

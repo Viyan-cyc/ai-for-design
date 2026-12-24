@@ -1,0 +1,118 @@
+{
+  "version": 1,
+  "sha256": "2c96ab4415be17c313fb095d9057ac1957f96d15d357cbbf97c3e6cbf9d900fe",
+  "orientation": "exif-upright",
+  "crop": [
+    0,
+    0,
+    800,
+    620
+  ],
+  "confidence": "estimate",
+  "size": [
+    800,
+    620
+  ],
+  "mpp": 0.014545454545454545,
+  "scaleSource": "estimated",
+  "walls": [
+    {
+      "a": [
+        60,
+        60
+      ],
+      "b": [
+        740,
+        60
+      ],
+      "width": 11,
+      "openings": [
+        {
+          "kind": "window",
+          "from": 120,
+          "to": 272,
+          "evidence": "parallel strokes"
+        }
+      ]
+    },
+    {
+      "a": [
+        60,
+        560
+      ],
+      "b": [
+        570,
+        560
+      ],
+      "width": 11,
+      "openings": [
+        {
+          "kind": "door",
+          "from": 359,
+          "to": 429,
+          "evidence": "perpendicular leaf",
+          "reverse": true
+        }
+      ]
+    },
+    {
+      "a": [
+        365,
+        60
+      ],
+      "b": [
+        365,
+        560
+      ],
+      "width": 11,
+      "openings": [
+        {
+          "kind": "door",
+          "from": 247,
+          "to": 315,
+          "evidence": "perpendicular leaf",
+          "reverse": false
+        }
+      ]
+    },
+    {
+      "a": [
+        740,
+        60
+      ],
+      "b": [
+        740,
+        390
+      ],
+      "width": 11,
+      "openings": []
+    },
+    {
+      "a": [
+        60,
+        60
+      ],
+      "b": [
+        60,
+        560
+      ],
+      "width": 11,
+      "openings": []
+    },
+    {
+      "a": [
+        570,
+        560
+      ],
+      "b": [
+        740,
+        390
+      ],
+      "width": 11,
+      "openings": []
+    }
+  ],
+  "objects": [],
+  "names": [],
+  "reason": "深色墙带与断口候选"
+}

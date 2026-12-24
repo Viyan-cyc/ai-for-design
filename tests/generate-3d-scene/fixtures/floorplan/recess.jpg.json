@@ -1,0 +1,124 @@
+{
+  "version": 1,
+  "sha256": "c60dd5e0f3a80413994e091f568404134a39904d9500a0703b2b0203531435d9",
+  "orientation": "exif-upright",
+  "crop": [
+    0,
+    0,
+    800,
+    620
+  ],
+  "confidence": "estimate",
+  "size": [
+    800,
+    620
+  ],
+  "mpp": 0.014545454545454545,
+  "scaleSource": "estimated",
+  "walls": [
+    {
+      "a": [
+        60,
+        340
+      ],
+      "b": [
+        740,
+        340
+      ],
+      "width": 11,
+      "openings": [
+        {
+          "kind": "door",
+          "from": 252,
+          "to": 321,
+          "evidence": "perpendicular leaf",
+          "reverse": true
+        },
+        {
+          "kind": "window",
+          "from": 504,
+          "to": 615,
+          "evidence": "parallel strokes"
+        }
+      ]
+    },
+    {
+      "a": [
+        60,
+        60
+      ],
+      "b": [
+        740,
+        60
+      ],
+      "width": 11,
+      "openings": [
+        {
+          "kind": "window",
+          "from": 130,
+          "to": 240,
+          "evidence": "parallel strokes"
+        }
+      ]
+    },
+    {
+      "a": [
+        60,
+        560
+      ],
+      "b": [
+        480,
+        560
+      ],
+      "width": 11,
+      "openings": [
+        {
+          "kind": "door",
+          "from": 275,
+          "to": 343,
+          "evidence": "perpendicular leaf",
+          "reverse": true
+        }
+      ]
+    },
+    {
+      "a": [
+        740,
+        60
+      ],
+      "b": [
+        740,
+        340
+      ],
+      "width": 11,
+      "openings": []
+    },
+    {
+      "a": [
+        60,
+        60
+      ],
+      "b": [
+        60,
+        560
+      ],
+      "width": 11,
+      "openings": []
+    },
+    {
+      "a": [
+        480,
+        340
+      ],
+      "b": [
+        480,
+        560
+      ],
+      "width": 11,
+      "openings": []
+    }
+  ],
+  "objects": [],
+  "names": [],
+  "reason": "深色墙带与断口候选"
+}

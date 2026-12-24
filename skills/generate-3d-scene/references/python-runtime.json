@@ -1,0 +1,29 @@
+{
+  "version": "3.12.16",
+  "build": "20261215",
+  "platforms": {
+    "win32-x64": {
+      "file": "20261215/cpython-3.12.16%2B20261215-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
+      "sha256": "51ce1061f62891598a63d3adefd55d4e6381ac82f2d2dbc7fe352511789831da",
+      "stripComponents": 1,
+      "size": 22404750,
+      "executable": "python.exe"
+    },
+    "darwin-arm64": {
+      "file": "20261215/cpython-3.12.16%2B20261215-aarch64-apple-darwin-install_only_stripped.tar.gz",
+      "sha256": "608715a9847420a9928bdf8d2fb8138b85fdd688880a5f957c25513160597255",
+      "stripComponents": 1,
+      "size": 22754654,
+      "executable": "bin/python3.12"
+    },
+    "darwin-x64": {
+      "file": "20261215/cpython-3.12.16%2B20261215-x86_64-apple-darwin-install_only_stripped.tar.gz",
+      "sha256": "c6383b7e07bfda82bde259e716b1a66b57e794601bc883c4a60a14d5685fa995",
+      "stripComponents": 1,
+      "size": 22298272,
+      "executable": "bin/python3.12"
+    }
+  },
+  "mirror": "http://uv.tool.huawei.com/repository/python-build-standalone/releases/download/",
+  "index": "http://mirrors.tools.huawei.com/pypi/simple"
+}

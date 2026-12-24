@@ -2,6 +2,12 @@
 
 **SDD-RIPER-ONE · 多项目 · REVIEW · 等待用户看图**。本计划接替室内信号业务草案的当前工作，不重开历史 CAD 阶段。已按批准范围执行 F0–F3。下列计划项保留原始口径，实际结果以第 5–8 节为准。
 
+## 当前生效范围（取代下方历史图片后备方案）
+
+图片建模仅接受多模态模型直接判读的 PNG/JPEG，允许回放与原图摘要绑定的既有判读。无看图能力时提示切换模型或改用 DXF。已移除 Python 图片检测、图片依赖清单及 --python 参数。历史规则检测结果仅作几何回放样本，保存在 `tests/generate-3d-scene/fixtures/floorplan/`。
+
+CAD 转换按需复用或从内网镜像准备 Python 和依赖，支持 Windows x64 与 macOS arm64、x64。运行时配置见 [python-runtime.json](../../../skills/generate-3d-scene/references/python-runtime.json)，离线准备和缓存说明见 [CAD 导入指引](../../../skills/generate-3d-scene/references/cad-dxf.md)。
+
 ## 0. Open Questions
 
 当前规划无阻塞。默认输入为一张可辨认的室内户型平面图，可以没有 CAD 文件、尺寸表或人工配方。透视照片、任意物体图片建模和多层现场测量不属于当前验收。真实尺寸不明时优先交付标明估算的可看模型。

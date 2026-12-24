@@ -27,13 +27,12 @@ const { positionals, values: v } = parseArgs({
     reading: { type: 'string' },
     study: { type: 'boolean' },
     info: { type: 'boolean' },
-    python: { type: 'boolean' },
     theme: { type: 'string', default: 'light' },
   },
 });
 if (positionals.length !== 1 || !['light', 'dark', 'both'].includes(v.theme))
   throw Error(
-    'prepare-floorplan.mjs <PNG/JPEG> --info 或 [--out <新目录>] (--reading 判读.json | --python) [--mpp 米/像素] [--theme light|dark]',
+    'prepare-floorplan.mjs <PNG/JPEG> --info 或 [--out <新目录>] --reading 判读.json [--mpp 米/像素] [--theme light|dark]',
   );
 const image = resolve(positionals[0]);
 if (!statSync(image).isFile() || statSync(image).size > 32 * 1024 * 1024) throw Error('图片最多 32 MiB');
@@ -44,8 +43,7 @@ if (v.info) {
   console.log(JSON.stringify({ ...info, sha256 }));
   process.exit(0);
 }
-if (!v.study && !v.python && !v.reading)
-  throw Error('请用多模态判读并提供 --reading，无法看图时才使用 --python');
+if (!v.reading) throw Error('图片建模仅支持多模态判读，请使用 --reading 提供判读记录。');
 let dest = resolve(v.out ?? 'outputs/floorplans/floorplan');
 if (!v.out) {
   const base = dest;
@@ -53,61 +51,43 @@ if (!v.out) {
 }
 rejectLinkedPath(dest);
 if (existsSync(dest)) throw Error('请指定新目录，已有工程不会被覆盖');
-const reading = v.reading ? JSON.parse(readFileSync(v.reading, 'utf8')) : {};
-if (v.reading && (reading.sha256 !== sha256 || !reading.reason?.trim()))
+const reading = JSON.parse(readFileSync(v.reading, 'utf8'));
+if (reading.sha256 !== sha256 || !reading.reason?.trim())
   throw Error('判读记录须与图片摘要匹配并说明依据');
 const mpp = Number(v.mpp ?? reading.mpp ?? 0);
 if ((v.mpp !== undefined || reading.mpp !== undefined) && !(mpp >= 0.001 && mpp <= 0.1))
   throw Error('每像素米数超出范围');
-mkdirSync(dirname(dest), { recursive: true });
-if (v.python && reading.walls !== undefined)
-  throw Error('已有墙线时请直接使用 --reading，不要再启用 --python');
-if (!v.python && v.reading && !Array.isArray(reading.walls))
-  throw Error('判读记录缺少 walls，请补全墙线。无法看图时可用 --python 检测');
+if (!Array.isArray(reading.walls) || !reading.walls.length)
+  throw Error('判读记录缺少可靠墙线，请复核原图。');
 if (reading.size && JSON.stringify(reading.size) !== JSON.stringify(info.size))
   throw Error('判读尺寸与转正后图片不一致');
+mkdirSync(dirname(dest), { recursive: true });
 let review = mkdtempSync(join(dirname(dest), '.plan-'));
 const save = (name, obj) => writeFileSync(join(review, name + '.json'), JSON.stringify(obj, null, 2));
 try {
-  const picture = v.python ? 'upright.png' : 'input.' + info.extension;
-  let raw = { size: info.size, walls: [] };
-  if (v.python) {
-    raw = JSON.parse(
-      execFileSync(
-        process.env.SCENE3D_PLAN_PYTHON || 'python',
-        [
-          '-I',
-          join(scripts, 'lib/floorplan-image.py'),
-          image,
-          join(review, picture),
-          ...(mpp ? [String(mpp)] : []),
-        ],
-        { encoding: 'utf8', windowsHide: true, timeout: 60000, maxBuffer: 4 * 1024 * 1024 },
-      ),
-    );
-  } else writeFileSync(join(review, picture), bytes);
-  if (v.python || v.study) save('detected', { ...raw, sha256 });
+  const picture = 'input.' + info.extension;
+  writeFileSync(join(review, picture), bytes);
   const widths = reading.walls
     ?.map((w) => w.width)
     .filter((n) => Number.isFinite(n) && n > 0)
     .sort((a, b) => a - b);
   const typical = widths?.[Math.floor(widths.length / 2)];
-  const estimate = typical ? 0.16 / typical : 12 / Math.max(...raw.size);
+  const estimate = typical ? 0.16 / typical : 12 / Math.max(...info.size);
   const evidence = {
     version: 1,
     sha256,
     orientation: 'exif-upright',
-    crop: [0, 0, ...raw.size],
+    crop: [0, 0, ...info.size],
     confidence: mpp ? 'provided' : 'estimate',
-    size: raw.size,
-    mpp: mpp || raw.mpp || estimate,
+    size: info.size,
+    mpp: mpp || estimate,
     scaleSource: mpp ? 'calibrated' : 'estimated',
     levelHeight: reading.levelHeight ?? 2.8,
-    walls: reading.walls ?? raw.walls,
+    walls: reading.walls,
     objects: reading.objects ?? [],
     names: reading.names ?? [],
-    method: v.python ? 'python' : 'reading',
-    reason: reading.reason ?? (v.python ? '深色墙带与断口候选' : '仅读取图片信息'),
+    method: 'reading',
+    reason: reading.reason,
   };
   save('evidence', evidence);
   if (v.study) {
@@ -116,7 +96,6 @@ try {
     console.log(dest);
     process.exit(0);
   }
-  if (!evidence.walls.length) throw Error('未检测到可靠墙线，保留诊断，请提供更清晰的图纸或 DXF');
   {
     const { candidate, rooms, trace, transform, warnings, segments } = resolveFloorplan(evidence);
     if (solidMass(candidate.elements.filter((e) => e.kind === 'wall')).length)
@@ -127,7 +106,6 @@ try {
       '门窗、开向与房间边界请对照原图复核。',
       ...warnings,
     ];
-    if (v.python) assumptions.push('自动检测草案，房名、家具、墙线及门窗开向未经多模态核对。');
     if (clashes.length) assumptions.push('检测到 ' + clashes.length + ' 处门扇影响范围需复核。');
     const proof = {
       trace,
@@ -209,7 +187,7 @@ try {
     run('enable-architecture', source, join(review, 'candidate.json'), theme);
     prepareDraft(source, candidate, theme, proof);
     const index = join(source, 'index.html');
-    const note = (v.python ? '自动检测草案' : '户型草案') + (mpp ? ' · 标高估算' : ' · 比例与标高估算');
+    const note = '户型草案' + (mpp ? ' · 标高估算' : ' · 比例与标高估算');
     writeFileSync(
       index,
       readFileSync(index, 'utf8').replace(

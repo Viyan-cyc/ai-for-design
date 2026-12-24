@@ -20,7 +20,7 @@ import { rejectLinkedPath } from './lib/plain-path.mjs';
 import { ensureCadPython } from './lib/cad-python.mjs';
 function smoke(root) {
   const cli = verifyCad(root);
-  const { executable } = ensureCadPython({ mode: 'prepare', lockFile: join(root, 'win32-x64-cp312.txt') });
+  const { executable } = ensureCadPython({ mode: 'prepare', lockFile: process.platform === 'win32' ? join(root, 'win32-x64-cp312.txt') : undefined });
   const temp = mkdtempSync(join(tmpdir(), 'cad-smoke-'));
   try {
     const input = join(temp, 'test.dxf'),

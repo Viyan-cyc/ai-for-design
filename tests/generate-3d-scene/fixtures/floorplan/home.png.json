@@ -1,0 +1,241 @@
+{
+  "version": 1,
+  "sha256": "1a98db01fc0d66b1a887c51011b8a25c42e4f2b1d211dd49690a5e1e6f173259",
+  "orientation": "exif-upright",
+  "crop": [
+    0,
+    0,
+    960,
+    720
+  ],
+  "confidence": "estimate",
+  "size": [
+    960,
+    720
+  ],
+  "mpp": 0.014545454545454545,
+  "scaleSource": "estimated",
+  "walls": [
+    {
+      "a": [
+        60,
+        350
+      ],
+      "b": [
+        900,
+        350
+      ],
+      "width": 11,
+      "openings": [
+        {
+          "kind": "door",
+          "from": 194,
+          "to": 266,
+          "evidence": "perpendicular leaf",
+          "reverse": true
+        },
+        {
+          "kind": "door",
+          "from": 334,
+          "to": 401,
+          "evidence": "perpendicular leaf",
+          "reverse": true
+        },
+        {
+          "kind": "door",
+          "from": 619,
+          "to": 689,
+          "evidence": "perpendicular leaf",
+          "reverse": true
+        }
+      ]
+    },
+    {
+      "a": [
+        60,
+        60
+      ],
+      "b": [
+        900,
+        60
+      ],
+      "width": 11,
+      "openings": [
+        {
+          "kind": "window",
+          "from": 75,
+          "to": 225,
+          "evidence": "parallel strokes"
+        },
+        {
+          "kind": "window",
+          "from": 385,
+          "to": 505,
+          "evidence": "parallel strokes"
+        },
+        {
+          "kind": "window",
+          "from": 645,
+          "to": 770,
+          "evidence": "parallel strokes"
+        }
+      ]
+    },
+    {
+      "a": [
+        60,
+        660
+      ],
+      "b": [
+        900,
+        660
+      ],
+      "width": 11,
+      "openings": [
+        {
+          "kind": "window",
+          "from": 85,
+          "to": 255,
+          "evidence": "parallel strokes"
+        },
+        {
+          "kind": "door",
+          "from": 459,
+          "to": 533,
+          "evidence": "perpendicular leaf",
+          "reverse": true
+        }
+      ]
+    },
+    {
+      "a": [
+        360,
+        60
+      ],
+      "b": [
+        360,
+        350
+      ],
+      "width": 11,
+      "openings": []
+    },
+    {
+      "a": [
+        645,
+        60
+      ],
+      "b": [
+        645,
+        350
+      ],
+      "width": 11,
+      "openings": []
+    },
+    {
+      "a": [
+        900,
+        60
+      ],
+      "b": [
+        900,
+        660
+      ],
+      "width": 11,
+      "openings": [
+        {
+          "kind": "window",
+          "from": 368,
+          "to": 490,
+          "evidence": "parallel strokes"
+        }
+      ]
+    },
+    {
+      "a": [
+        60,
+        60
+      ],
+      "b": [
+        60,
+        660
+      ],
+      "width": 11,
+      "openings": []
+    }
+  ],
+  "objects": [
+    {
+      "model": "bed",
+      "a": [
+        86,
+        95
+      ],
+      "b": [
+        212,
+        255
+      ]
+    },
+    {
+      "model": "bed",
+      "a": [
+        510,
+        85
+      ],
+      "b": [
+        614,
+        234
+      ]
+    },
+    {
+      "model": "desk",
+      "a": [
+        685,
+        91
+      ],
+      "b": [
+        845,
+        147
+      ]
+    },
+    {
+      "model": "sofa",
+      "a": [
+        95,
+        382
+      ],
+      "b": [
+        290,
+        446
+      ]
+    },
+    {
+      "model": "coffee",
+      "a": [
+        141,
+        480
+      ],
+      "b": [
+        248,
+        534
+      ]
+    },
+    {
+      "model": "table",
+      "a": [
+        688,
+        473
+      ],
+      "b": [
+        817,
+        552
+      ]
+    }
+  ],
+  "names": [
+    "客餐厅",
+    "主卧",
+    "次卧",
+    "书房"
+  ],
+  "reason": "原图上排两张床、书桌，下排沙发、茶几及餐桌的外轮廓，房名按区域面积顺序。"
+}
