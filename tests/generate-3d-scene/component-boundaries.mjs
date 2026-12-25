@@ -6,7 +6,7 @@ const root = resolve(process.argv[2] ?? '../3d-components');
 const THREE = await import(pathToFileURL(resolve(root, 'node_modules/three/build/three.module.js')));
 const { ScreenLabel } = await import(pathToFileURL(resolve(root, 'dist/es/labels.js')));
 const pkg = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'));
-for (const dep of ['maplibre-gl', 'gsap', 'three-bvh-csg', 'three-mesh-bvh']) assert.equal(pkg.peerDependenciesMeta[dep].optional, true);
+for (const dep of ['@turf/turf', 'maplibre-gl', 'gsap', 'three-bvh-csg', 'three-mesh-bvh']) assert.equal(pkg.peerDependenciesMeta[dep].optional, true);
 // Traverse emitted JS imports rather than relying on tree-shaking assumptions.
 function dependencies(file, visited = new Set()) {
   if (visited.has(file)) return new Set(); visited.add(file);
@@ -19,7 +19,7 @@ function dependencies(file, visited = new Set()) {
 }
 assert.deepEqual([...dependencies(resolve(root,'dist/es/labels.js'))], ['three']);
 assert.ok(!dependencies(resolve(root,'dist/es/index.js')).has('maplibre-gl'));
-assert.deepEqual([...dependencies(resolve(root,'dist/es/map.js'))].sort(), ['maplibre-gl','three']);
+assert.deepEqual([...dependencies(resolve(root,'dist/es/map.js'))].sort(), ['@turf/turf','maplibre-gl','three','three/addons/loaders/GLTFLoader.js']);
 console.log('PASS labels/map/root dependency isolation; optional peers');
 let count=0;
 for (const perspective of [true,false]) for (const distance of [10,100,1000])

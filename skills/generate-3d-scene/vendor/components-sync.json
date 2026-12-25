@@ -4,11 +4,11 @@
     "name": "@a3d/a3d-components",
     "version": "0.1.1",
     "path": "vendor/a3d-a3d-components-0.1.1.tgz",
-    "sha256": "f2d276d75655b8c72a7702bd6d666e6887dc48238b43d04c6577142a43882db3"
+    "sha256": "a119d41be391cc8a8346d8289b9f6277d896a43ce4dda14fd938492b8475be82"
   },
-  "sourceDigest": "88ca6c58fc96a6849b47f4e2c6c7c99cbe4e60ad5f40dece450333a5ae05fbf9",
+  "sourceDigest": "dabb4ee330bf7d534bbe96baf58d929b52af7a403c4e2fa69a9654b131d93641",
   "files": {
-    "references/component-catalog.md": "3d984d29a046ee90b97056bb4bba427716df5e853bae80dc3bc45c82b86b7aa6",
+    "references/component-catalog.md": "4a347b94c0d5537329adba204a0e1b616afaed17fb5c94ea7688d18e71c23ec0",
     "references/component-docs/AssetCache.md": "36884bcb590418fa66d7e2a9f1e34c974110a83e2daf10dd5a5224c95b83a46a",
     "references/component-docs/BitmapText.md": "affebbac102f84ba4774b0fa47c82fad501342d322777c28009ba15db2233f6c",
     "references/component-docs/BuildingTint.md": "56c50e4125aa2817b749fdcaa1b5a3c90b1b0bb038e319e2010a2a4b48c5b37e",
@@ -39,12 +39,15 @@
     "references/component-docs/Rack.md": "7cdc67681aa7a3689e22a8006253665d41d7d12d2488aa51b5472ff212c9241f",
     "references/component-docs/ScreenLabel.md": "abf58321d40ec59dbc60acbd844a90a4554821122b61f279e474304cb30d1417",
     "references/component-docs/Shape.md": "a463810c3ca7093df944cbdcb978a0e61026672958f4d98374c0f89c29e2cad9",
+    "references/component-docs/SignalCoverage.md": "cfb7044f5b18c63ce334b47ad391a58c5e20b95edba5891b8118583934bb1146",
+    "references/component-docs/SignalField.md": "261b2b53a802d1f953c0b6c0104c473ef6d60a0e46ada8e72472ae437e219d69",
+    "references/component-docs/SignalPropagation.md": "08e0c972faccf18f73c28902edd5351935846c244ba334fe35db8f278bfbaab6",
     "references/component-docs/Sky.md": "59b171985f8ea77300cf6d87ee1a583e2188e874bcbac1a035ac31aa6eb2d281",
     "references/component-docs/SurfaceParticleScan.md": "e5bc6db858261da7e22c88ac982c83f95d0da581f197d34c7405c1dab9a6492c",
     "references/component-docs/Wall.md": "f66069451f760a99585f178914d9373150635834f3f2001748bb931c7820a247",
     "references/component-docs/Wireframe.md": "1dd987efe42c463d67a6b57da780b12d7c98b3dd79c1067b1e1a03862323ef73",
-    "vendor/a3d-a3d-components-0.1.1.tgz": "f2d276d75655b8c72a7702bd6d666e6887dc48238b43d04c6577142a43882db3",
-    "vendor/components.json": "6d44e651be4e09ffb17c075d45f55f4330fc6f0fe790af7246c7517d5cbcdd19"
+    "vendor/a3d-a3d-components-0.1.1.tgz": "a119d41be391cc8a8346d8289b9f6277d896a43ce4dda14fd938492b8475be82",
+    "vendor/components.json": "9f7541be8968d2efa8e6ab4058f1e5254b093307475b33b4a560417ef7045819"
   },
   "states": {
     "package": "built",

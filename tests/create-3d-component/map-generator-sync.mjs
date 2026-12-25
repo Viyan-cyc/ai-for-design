@@ -12,7 +12,7 @@ const manifest=JSON.parse(await readFile(join(root,'vendor/components-sync.json'
 for(const [p,h] of Object.entries(manifest.files))assert.equal(sha(await readFile(join(root,p))),h,p);
 const tar=gunzipSync(await readFile(join(root,manifest.package.path))),files=new Map();
 for(let at=0;at+512<=tar.length;){const h=tar.subarray(at,at+512);if(h.every(x=>!x))break;const name=h.subarray(0,100).toString().split('\0')[0],prefix=h.subarray(345,500).toString().split('\0')[0],n=parseInt(h.subarray(124,136).toString().replace(/\0/g,'').trim(),8);assert.ok(Number.isSafeInteger(n)&&n>=0&&at+512+n<=tar.length);files.set(prefix?prefix+'/'+name:name,tar.subarray(at+512,at+512+n));at+=512+Math.ceil(n/512)*512;}
-const names=['MapExperience','LogicalScatter','GridHeat','BuildingTint','HeatField','MapScene','MapSurfaceParticleScan'];
+const names=['MapExperience','LogicalScatter','GridHeat','BuildingTint','HeatField','GeographicScatter','SurfaceParticleScan'];
 const actual=await import(pathToFileURL(join(work,'library/dist/es/map.js')).href);
 for(const n of names){assert.equal(typeof actual[n],'function',n);assert.ok((await readFile(join(root,'references/component-docs',n+'.md'),'utf8')).includes(n));}
 assert.deepEqual(files.get('package/dist/es/map.js'),await readFile(join(work,'library/dist/es/map.js')));

@@ -40,6 +40,8 @@
 | **LogicalScatter** | 逻辑坐标散点与缩放聚合 | `'@a3d/a3d-components/map'` | [LogicalScatter.md](component-docs/LogicalScatter.md) |
 | **MapExperience** | 完整地图体验：统一管理底图、建筑、光影、双主题及地图交互 | `'@a3d/a3d-components/map'` | [MapExperience.md](component-docs/MapExperience.md) |
 | **SurfaceParticleScan** | Borrowed geometry in host-local metres (X east, Y up, Z south) | `'@a3d/a3d-components/map'` | [SurfaceParticleScan.md](component-docs/SurfaceParticleScan.md) |
+| **SignalCoverage** | Floor-local layer | `'@a3d/a3d-components/wireless'` | [SignalCoverage.md](component-docs/SignalCoverage.md) |
+| **SignalPropagation** | Pulse particles driven by the host clock | `'@a3d/a3d-components/wireless'` | [SignalPropagation.md](component-docs/SignalPropagation.md) |
 
 ## 使用纪律
 

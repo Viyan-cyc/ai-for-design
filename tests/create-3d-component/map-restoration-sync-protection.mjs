@@ -8,7 +8,7 @@ const root=resolve(process.argv[2]);await mkdir(root);
 const moduleUrl=new URL('../../skills/generate-3d-scene/scripts/lib/component-sync.mjs',import.meta.url);
 const code=await readFile(moduleUrl,'utf8');
 // Expose private guards only in the in-memory test module; production file is unchanged.
-const {ownership}=await import('data:text/javascript;base64,'+Buffer.from(code+'\nexport {ownership};').toString('base64'));
+const {ownership}=await import('data:text/javascript;base64,'+Buffer.from(code.replace('./component-archive.mjs',new URL('./component-archive.mjs',moduleUrl).href)+'\nexport {ownership};').toString('base64'));
 const source=join(root,'source'),target=join(root,'target');await mkdir(source);await mkdir(join(target,'vendor'),{recursive:true});
 await writeFile(join(source,'package.json'),JSON.stringify({name:'@a3d/a3d-components'}));
 await writeFile(join(target,'SKILL.md'),'name: generate-3d-scene');

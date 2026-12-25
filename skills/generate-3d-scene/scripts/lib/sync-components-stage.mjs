@@ -123,6 +123,8 @@ function exampleText(comment) {
 // Multiple entry points are emitted as modules; flatten only module containers.
 const top = (td.children || []).flatMap(c => c.kind === 2 ? (c.children || []) : [c]);
 const classes = top.filter((c) => c.kind === KIND.CLASS);
+import { resolveRecords } from './component-records.mjs';
+const structuredRecords=[],structuredNames=new Set();
 const nativeNames=new Set();const intakeDir=join(srcRoot,'docs/intake');
 const indexedDocs=JSON.parse(readFileSync(join(srcRoot,'docs/components.json'),'utf8'));
 let restoredSuite=false;
@@ -130,6 +132,12 @@ if(existsSync(intakeDir))for(const f of require_('fs').readdirSync(intakeDir).fi
   const r=JSON.parse(readFileSync(join(intakeDir,f),'utf8'));
   const names=r.profile==='restored-map-suite'&&r.version===1?r.components:r.names;
   if(!Array.isArray(names)||!names.length||names.some(n=>typeof n!=='string'||!n))throw Error('Unsupported intake record: '+f);
+  if(r.objects!==undefined){
+    if(!r.objects)throw Error('Missing object metadata');
+    structuredRecords.push(r);
+    names.forEach(n=>structuredNames.add(n));
+    continue;
+  }
   names.forEach(n=>nativeNames.add(n));
   if(r.profile==='restored-map-suite'){
     if(JSON.stringify([...names].sort())!==JSON.stringify(['BuildingTint','GridHeat','LogicalScatter','MapExperience']))throw Error('Unexpected restored suite components');
@@ -143,7 +151,7 @@ for(const [name,doc] of admittedDocs)if(!doc?.summary||!doc.examples?.some(e=>ty
 const supportDoc=restoredSuite?{name:'HeatField',summary:'栅格与建筑染色共享的数据场。generateHeatRecords(bounds,valueAt,options) 用于显式模拟：按当前单元大小逐格生成0–255整数，最多100000条，范围超限拒绝。不得用近似经纬度大步长制造稀疏网格，不修改样式补偿数据间隔。setData严格要求每格一值；重复或非法数据拒绝并保留上次有效状态。heatCellCenter(x,y,options)返回相对原点向东/向南整数格的经纬度中心。prepareHeatRecords(records,options,policy)显式转换：error（默认）/max/mean，mean四舍五入，返回records、inputCount、cellCount、mergedCount。非法数据不丢弃。先释放使用者，再释放场。',examples:["import { HeatField, heatCellCenter, prepareHeatRecords } from '@a3d/a3d-components/map';\nconst options = { origin: [121.49517, 31.24194] as [number, number] };\nconst [lng, lat] = heatCellCenter(0, 0, options);\nconst field = new HeatField(options);\nfield.setData([{ lng, lat, value: 180 }]);\n// 仅业务明确需要取最大值时选择max；不默认聚合用户数据。\nconst prepared = prepareHeatRecords([{lng, lat, value:180}, {lng, lat, value:200}], options, 'max');\nfield.setData(prepared.records);\n// 先销毁引用此场的GridHeat和BuildingTint。\nfield.dispose();"]}:null;
 const factoryComment=c=>c.comment??c.signatures?.[0]?.comment;
 const factories = top.filter(c=>c.kind===KIND.FUNCTION && (nativeNames.has(c.name) || /^create[A-Z]/.test(c.name)) && exampleText(factoryComment(c)) && commentText(factoryComment(c)));
-const sources = [...classes,...factories].map((c) => {
+const sources = [...classes,...factories].filter(c=>!structuredNames.has(c.name)).map((c) => {
   const docComment=c.kind===KIND.FUNCTION?factoryComment(c):c.comment;
   const ctor = (c.children || []).find((m) => m.kind === KIND.CONSTRUCTOR);
   const create = (c.children || []).find(m => m.name === 'create' && m.flags?.isStatic);
@@ -189,8 +197,19 @@ const BARRELS=Object.keys(packageInfo.exports).filter(k=>/^\.\/[a-z][a-z0-9-]*$/
 const ts=require_('typescript');
 const entries=BARRELS.map(b=>join(srcRoot,'src',b==='index'?'index.ts':b+'/index.ts')).filter(existsSync);
 const program=ts.createProgram(entries,{module:ts.ModuleKind.ESNext,moduleResolution:ts.ModuleResolutionKind.Bundler,skipLibCheck:true});
-const checker=program.getTypeChecker(),imports=new Map();
-for(const entry of entries){const sf=program.getSourceFile(entry);const b=entry===join(srcRoot,'src/index.ts')?'':basename(dirname(entry));for(const sym of checker.getExportsOfModule(checker.getSymbolAtLocation(sf)))if(!imports.has(sym.name))imports.set(sym.name,'@a3d/a3d-components'+(b?'/'+b:''));}
+const checker=program.getTypeChecker(),imports=new Map(),publicExports=new Map();
+for(const entry of entries){const sf=program.getSourceFile(entry);const b=entry===join(srcRoot,'src/index.ts')?'':basename(dirname(entry));for(const sym of checker.getExportsOfModule(checker.getSymbolAtLocation(sf))){
+  const path='@a3d/a3d-components'+(b?'/'+b:'');
+  if(!imports.has(sym.name))imports.set(sym.name,path);
+  if(!publicExports.has(sym.name))publicExports.set(sym.name,new Set());
+  publicExports.get(sym.name).add(path);
+}}
+const {visuals,dependencies}=resolveRecords(structuredRecords,indexedDocs,publicExports);
+for(const doc of [...visuals,...dependencies]){
+  if(nativeNames.has(doc.name))throw Error('Duplicate usage page: '+doc.name);
+  imports.set(doc.name,doc.importPath);
+  sources.push({name:doc.name,summary:doc.summary,example:doc.examples[0],structured:doc});
+}
 function findImportPath(name){const path=imports.get(name);if(!path)throw Error('Public import unavailable: '+name);return path;}
 
 for(const name of nativeNames)if(!sources.some(s=>s.name===name))throw Error('Admitted export missing TSDoc/example: '+name);
@@ -210,7 +229,13 @@ for (const s of sources) {
     lines.push('');
   }
   // Native defaults come from the verified intake-generated documentation.
-  const nativeDoc=nativeNames.has(s.name)?indexedDocs.find(d=>d.name===s.name):null;
+  const nativeDoc=s.structured ?? (nativeNames.has(s.name)?indexedDocs.find(d=>d.name===s.name):null);
+  if(s.structured){
+    if(nativeDoc.role==='dependency')lines.push('共享依赖，由宿主创建，不单独挂载。','');
+    for(const dep of nativeDoc.dependsOn)lines.push('共享依赖：['+dep+'](./'+dep+'.md)','');
+    for(const m of nativeDoc.methods)lines.push(('- `'+m.signature+'` '+(m.description||'')).trimEnd());
+    lines.push('');
+  }
   if(nativeNames.has(s.name)&&!nativeDoc)throw Error('Missing native component documentation: '+s.name);
   if(nativeDoc){lines.push('## 创建','', '```ts',nativeDoc.constructor,'```','', '## 可调参数','', '以下是调节项，不等于完整构造参数；宿主与数据按示例显式提供。','', '| 参数 | 类型 | 默认值 | 说明 |','|---|---|---|---|');for(const f of nativeDoc.options)lines.push('| '+[f.name,f.type,f.default,f.description].map(cell).join(' | ')+' |');lines.push('');}
   if (!nativeDoc && s.options) {
@@ -230,7 +255,7 @@ for (const s of sources) {
     }
   }
   // 示例
-  const ex = s.example;
+  const ex = s.structured ? s.structured.examples.join('\n```\n\n```ts\n') : s.example;
   if (ex) {
     lines.push('## Example');
     lines.push('');
@@ -280,6 +305,7 @@ catalogLines.push('');
 catalogLines.push('| 组件 | 一句话 | import | 用法页 |');
 catalogLines.push('|---|---|---|---|');
 for (const s of sources) {
+  if(s.structured?.role==='dependency')continue;
   const oneLiner = (s.summary || '').split(/[。.\n]/)[0].trim() || '—';
   const ip = findImportPath(s.name);
   catalogLines.push(`| **${s.name}** | ${oneLiner} | \`'${ip}'\` | [${s.name}.md](component-docs/${s.name}.md) |`);

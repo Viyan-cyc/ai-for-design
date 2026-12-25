@@ -43,3 +43,6 @@ node scripts/sync-components.mjs --apply <验证目录/sync-plan.json> --confirm
 ## 消费工程版本诊断
 
 维护时可运行 `build-offline.mjs <工程> --current-components`，比较消费工程包与本skill随附包的实际内容。不同只说明内容不一致，不证明一定过时或不兼容。该选项不是日常生成或连续修改的必需步骤；不得据此自动覆盖已有工程或升级依赖。
+
+### 多对象登记
+objects.version=1 时，按 items 与公共子入口核对可视对象和传递依赖。可视页进入目录，support 依赖只生成共享用法页。相同依赖须一致，歧义、环、缺失或不可公开导入均中止。无需为新领域扩展旧地图名单。同版本包也需核对 components-sync.json 中的 SHA-256，更新后用新工程验证。同步仅交付包和用法，场景装配另验。

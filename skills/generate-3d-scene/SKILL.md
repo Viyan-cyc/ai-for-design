@@ -122,6 +122,7 @@ metadata:
 | 修改已有场景、编辑结果回写、定向诊断 | references/scene-workflow.md |
 | 自定义轮廓与精细建模 | references/modeling-channels.md |
 | 开发维护：同步已入库组件包与使用说明 | references/component-sync.md |
+| Wi-Fi 覆盖、无线传播、信号穿墙衰减或绕行 | references/wireless.md → component-catalog.md 和相应用法页。只放路由器或普通热力展示不启用 |
 | 匹配组件与确认用法 | references/component-catalog.md → 候选组件的 component-docs 文件 |
 | 生产数据接入或架构排障 | references/scene-engineering.md |
 | 资产导入、检索库维护 | references/asset-pipeline.md |
