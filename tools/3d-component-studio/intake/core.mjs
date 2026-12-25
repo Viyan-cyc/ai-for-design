@@ -3,7 +3,8 @@ import {resolve,join,dirname,relative,sep} from 'node:path';
 import {createHash,randomUUID} from 'node:crypto';
 import {createRequire} from 'node:module';
 import {spawnSync} from 'node:child_process';
-import {inspectApi,renderDocs} from './docs.mjs';
+import {parseObjects,makeRecords,verifyCatalog} from './objects.mjs';
+import {inspectApi,renderDocs,renderObjects} from './docs.mjs';
 import {checkTypeClosure} from '../native-template/example/check-types.mjs';
 
 export const hash = b => createHash('sha256').update(b).digest('hex');
@@ -50,7 +51,7 @@ async function source(candidate) {
   for(const f of ['src/index.ts','src/parameters.ts','design.md','engineering.md'])if(!payload[f])throw Error('缺少 '+f);
   return {payload,pkg,c};
 }
-export async function planIntake({candidate,target,category,names,update=false,demo}) {
+export async function planIntake({candidate,target,category,names,update=false,demo,objects}) {
   candidate=resolve(candidate);target=resolve(target);if(contained(candidate,target)||contained(target,candidate))throw Error('候选和目标不能嵌套');
   if(!(await categories(target)).includes(category))throw Error('请指定已有分类；新分类须单独计划');
   if(!Array.isArray(names)||!names.length||new Set(names).size!==names.length||names.some(n=>!/^[$A-Z_a-z][$\w]*$/.test(n)))throw Error('显式指定公开类/工厂名称');
@@ -62,9 +63,19 @@ export async function planIntake({candidate,target,category,names,update=false,d
   if(!prior&&update)throw Error('未登记组件不能update');
   if(prior&&(prior.category!==category||JSON.stringify(prior.names)!==JSON.stringify(names)))throw Error('重分类/公开名改动须另行迁移');
   if(prior)for(const [f,h] of Object.entries(prior.owned)){await safe(join(target,f));if(hash(await readFile(join(target,f)))!==h)throw Error('生成文件已被修改：'+f);}
+  let descriptor;
+  if(objects!==undefined){
+    if(typeof objects!=='string'||!objects.trim())throw Error('需要 --objects 描述路径');
+    const path=resolve(objects);
+    await safe(path);
+    const raw=await readFile(path);
+    descriptor={path,hash:hash(raw),items:parseObjects(json(raw),names)};
+  }
+  if(prior&&Boolean(prior.objects)!==Boolean(descriptor))throw Error('多对象模式切换需要显式迁移');
+  if(prior?.objects&&prior.objects.items.some((item,n)=>item.role!==descriptor.items[n]?.role))throw Error('对象角色变化需单独迁移');
   const base='src/'+category+'/'+c.id, doc='docs/components/'+c.id;
   if(!prior)for(const p of [base,doc]){try{await lstat(join(target,p));throw Error('目标路径已存在：'+p);}catch(e){if(e.code!=='ENOENT')throw e;}}
-  const {ts,api}=inspectApi(target,join(candidate,'src/index.ts'),names);
+  const {ts,api}=inspectApi(target,join(candidate,'src/index.ts'),names,!!descriptor);
   await checkTypeClosure(ts,candidate,Object.keys(payload).filter(f=>f.startsWith('src/')));
   for(const [file,b] of Object.entries(payload).filter(([f])=>f.startsWith('src/'))) {
     const syntax=ts.createSourceFile(file,Buffer.from(b,'base64').toString(),ts.ScriptTarget.Latest,true);
@@ -110,7 +121,7 @@ export async function planIntake({candidate,target,category,names,update=false,d
     let rewritten=demoSource;for(const edit of edits.sort((a,b)=>b.start-a.start))rewritten=rewritten.slice(0,edit.start)+edit.text+rewritten.slice(edit.end);
     operations[doc+'/demo.ts']=Buffer.from(rewritten).toString('base64');
   }
-  const plan={demo:demo?{path:resolve(demo),hash:hash(demoSource)}:null,version:1,id:c.id,candidate,target,category,names,host:c.host,api,sourceDigest:digest(payload),baseline:await baseline(target),payload,operations,base,doc,registry,barrelLine:line,navLine,prior:!!prior,status:'planned'};
+  const plan={...(descriptor?{objects:descriptor,objectsVersion:1}:{}),demo:demo?{path:resolve(demo),hash:hash(demoSource)}:null,version:1,id:c.id,candidate,target,category,names,host:c.host,api,sourceDigest:digest(payload),baseline:await baseline(target),payload,operations,base,doc,registry,barrelLine:line,navLine,prior:!!prior,status:'planned'};
   await checkOwnership(plan);
   return plan;
 }
@@ -120,6 +131,7 @@ async function checkOwnership(plan) {
   const priorBytes=await bytes(join(plan.target,plan.registry));
   const owned=priorBytes?json(priorBytes).owned:{};
   const destinations=new Set([...Object.keys(plan.operations),plan.doc+'/index.html']);
+  if(plan.objects)destinations.add(plan.doc+'/objects.json');
   for(const rel of destinations){
     if(!rel.startsWith(plan.base+'/')&&!rel.startsWith(plan.doc+'/'))continue;
     if(Object.hasOwn(owned,rel))continue;
@@ -130,6 +142,15 @@ async function checkOwnership(plan) {
   }
 }
 async function verifyPlan(plan) {
+  if(Boolean(plan.objects)!==(plan.objectsVersion===1))throw Error('多对象计划与描述不一致');
+  if(plan.objects){
+    const {path,items}=plan.objects;
+    await safe(path);
+    const raw=await readFile(path);
+    if(hash(raw)!==plan.objects.hash||JSON.stringify(parseObjects(json(raw),plan.names))!==JSON.stringify(items))throw Error('对象描述已变化；重新plan');
+  }else if(plan.operations[plan.doc+'/objects.json']||json(await bytes(join(plan.target,plan.registry))||'{}').objects){
+    throw Error('计划缺少多对象描述');
+  }
   if(plan.demo){await safe(plan.demo.path);if(hash(await readFile(plan.demo.path))!==plan.demo.hash)throw Error('Demo已变化；重新plan');}
   if(plan.version!==1)throw Error('未知计划版本');
   if(digest((await source(plan.candidate)).payload)!==plan.sourceDigest)throw Error('候选已变化；重新plan');
@@ -190,9 +211,13 @@ export async function validateIntake(plan,work,{runtimeTest}={}) {
   const require=createRequire(join(copy,'package.json')), esbuild=require('esbuild');
   const paramsFile=join(copy,'.intake-parameters.cjs');
   await esbuild.build({entryPoints:[join(copy,plan.base,'parameters.ts')],outfile:paramsFile,bundle:true,platform:'node',format:'cjs',external:['three','three/*']});
-  const params=require(paramsFile), {api}=inspectApi(copy,join(copy,plan.base,'index.ts'),plan.names);
+  const params=require(paramsFile), {api}=inspectApi(copy,join(copy,plan.base,'index.ts'),plan.names,!!plan.objects);
   const operations={...plan.operations};
-  operations[plan.doc+'/index.html']=Buffer.from(renderDocs(plan,api,params,Buffer.from(plan.payload['design.md'],'base64').toString(),Buffer.from(plan.payload['engineering.md'],'base64').toString())).toString('base64');
+  const records=plan.objects?makeRecords(plan,api,params):null;
+  if(records && JSON.stringify(records.objects.map(o=>o.name))!==JSON.stringify(plan.names))throw Error('导出名称与描述不符');
+  if(records)operations[plan.doc+'/objects.json']=Buffer.from(JSON.stringify(records,null,2)+'\n').toString('base64');
+  const html=records?renderObjects(plan,api,params,records):renderDocs(plan,api,params,Buffer.from(plan.payload['design.md'],'base64').toString(),Buffer.from(plan.payload['engineering.md'],'base64').toString());
+  operations[plan.doc+'/index.html']=Buffer.from(html).toString('base64');
   if(!plan.prior)operations[plan.doc+'/notes.md']=Buffer.from('# 补充说明\n\n此文件由维护者编辑，组件更新不会覆盖。\n').toString('base64');
   await writeOperations(copy,operations);
   if(plan.demo){
@@ -202,12 +227,17 @@ export async function validateIntake(plan,work,{runtimeTest}={}) {
   await run(copy,['scripts/gen-component-docs.mjs'],join(work,'docs.log'));
   operations['docs/components.json']=(await readFile(join(copy,'docs/components.json'))).toString('base64');
   const catalog=json(Buffer.from(operations['docs/components.json'],'base64'));
-  if(!JSON.stringify(catalog).includes('@a3d/a3d-components/'+plan.category)||!JSON.stringify(catalog).includes(plan.names[0]))throw Error('文档索引缺少接纳组件');
+  if(records){
+    const previous=json(await bytes(join(plan.target,'docs/components.json'))||'[]');
+    verifyCatalog(records,catalog,previous);
+    await run(copy,['scripts/gen-component-docs.mjs'],join(work,'docs-repeat.log'));
+    if((await readFile(join(copy,'docs/components.json'))).toString('base64')!==operations['docs/components.json'])throw Error('目录重建结果不一致');
+  }else if(!JSON.stringify(catalog).includes('@a3d/a3d-components/'+plan.category)||!JSON.stringify(catalog).includes(plan.names[0]))throw Error('文档索引缺少接纳组件');
   const localTest=join(copy,'.intake-runtime.mjs');await writeFile(localTest,testBytes);
   await run(copy,[localTest,copy,plan.category,...plan.names],join(work,'runtime.log'));
   await verifyPlan(plan);
   const owned=Object.fromEntries(Object.entries(operations).filter(([f])=>f.startsWith(plan.base+'/')||(f.startsWith(plan.doc+'/')&&!f.endsWith('/notes.md'))).map(([f,b])=>[f,hash(Buffer.from(b,'base64'))]));
-  operations[plan.registry]=Buffer.from(JSON.stringify({id:plan.id,category:plan.category,names:plan.names,owned,barrelLine:plan.barrelLine,navLine:plan.navLine},null,2)+'\n').toString('base64');
+  operations[plan.registry]=Buffer.from(JSON.stringify({id:plan.id,category:plan.category,names:plan.names,...(plan.objects?{objects:{version:1,hash:plan.objects.hash,items:plan.objects.items}}:{}),owned,barrelLine:plan.barrelLine,navLine:plan.navLine},null,2)+'\n').toString('base64');
   await writeOperations(join(work,'proposed'),operations);
   const changes=[];
   for(const [file,b] of Object.entries(operations)){const old=await bytes(join(plan.target,file)),next=Buffer.from(b,'base64');changes.push({file,action:old===null?'add':old.equals(next)?'unchanged':'modify',before:old&&hash(old),after:hash(next)});}

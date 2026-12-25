@@ -13,7 +13,7 @@ try{
  for(const [id,name] of [['intake-object','AuthoredComponent'],['intake-host','HostHighlight']]){
   await page.goto('http://127.0.0.1:17839/#'+id);await page.locator('#page-host h2').filter({hasText:name}).waitFor();assert(await page.locator('[data-page="'+id+'"]').count());assert(await page.locator('#page-host .pt tbody tr').count()>1);
   if(id==='intake-host'){assert.equal(await page.locator('#page-host h4 code').filter({hasText:'AnimationMode'}).count(),0);assert.equal(await page.locator('#page-host td').filter({hasText:/^animation$/}).count(),1);}
-  await page.screenshot({path:join(out,id+'-docs.png'),fullPage:true});await page.getByRole('heading',{name:'接入说明',exact:true}).scrollIntoViewIfNeeded();await page.screenshot({path:join(out,id+'-docs-details.png'),fullPage:true});
+  await page.screenshot({path:join(out,id+'-docs.png'),fullPage:true});await page.locator('#page-host').getByRole('heading',{name:'Methods',exact:true}).scrollIntoViewIfNeeded();assert(await page.locator('#page-host .method .sig').count()>0);await page.screenshot({path:join(out,id+'-docs-details.png'),fullPage:true});
  }assert.deepEqual(errors,[]);await writeFile(join(out,'browser-result.json'),JSON.stringify({status:'pass',pages:['intake-object','intake-host'],pageErrors:errors},null,2));
 }finally{await browser?.close();server.kill();await writeFile(join(out,'docs-server.log'),log);}
 

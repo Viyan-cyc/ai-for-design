@@ -4,7 +4,7 @@ const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;',
 const guide = text => text.replace(/^# [^\n]*\r?\n/, '').trim().split(/\r?\n\s*\r?\n/).map(p=>`<p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(p)}</p>`).join('\n');
 
 /** Read public API from the same compiler that checks the destination library. */
-export function inspectApi(library, entry, names) {
+export function inspectApi(library, entry, names, structured=false) {
   const require = createRequire(join(library, 'package.json'));
   const ts = require('typescript');
   const program = ts.createProgram([entry], {target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext,moduleResolution:ts.ModuleResolutionKind.Bundler,skipLibCheck:true});
@@ -22,14 +22,17 @@ export function inspectApi(library, entry, names) {
     const parameterTypes=[];
     for(const signature of calls)for(const arg of signature.parameters){
       const argType=checker.getTypeOfSymbolAtLocation(arg,arg.valueDeclaration||decl),symbol=argType.aliasSymbol||argType.symbol;
-      if(!(argType.flags & ts.TypeFlags.Object))continue;
-      if(!symbol?.declarations?.some(d=>!relative(dirname(entry),d.getSourceFile().fileName).startsWith('..')))continue;
+      if(!(argType.flags & ts.TypeFlags.Object) && !(structured && argType.isIntersection()))continue;
+      const local=s=>s?.declarations?.some(d=>!relative(dirname(entry),d.getSourceFile().fileName).startsWith('..'));
+      // Include local intersections and mapped types such as Partial<LocalOptions>.
+      if(!local(symbol) && !(structured && argType.aliasTypeArguments?.some(t=>local(t.aliasSymbol||t.symbol))))continue;
       if(!argType.getProperties().length)continue;
       const name=checker.typeToString(argType);
       if(parameterTypes.some(t=>t.name===name))continue;
       parameterTypes.push({name,fields:argType.getProperties().map(p=>({name:p.name+(p.flags&ts.SymbolFlags.Optional?'?':''),type:checker.typeToString(checker.getTypeOfSymbolAtLocation(p,p.valueDeclaration||decl)),description:ts.displayPartsToString(p.getDocumentationComment(checker))}))});
     }
-    const methods = (decl.members || []).filter(m => ts.isMethodDeclaration(m) && !m.modifiers?.some(x => [ts.SyntaxKind.PrivateKeyword,ts.SyntaxKind.ProtectedKeyword].includes(x.kind)) && !ts.isPrivateIdentifier(m.name)).map(m => ({signature:m.name.getText() + checker.signatureToString(checker.getSignatureFromDeclaration(m)),description:ts.displayPartsToString(checker.getSymbolAtLocation(m.name)?.getDocumentationComment(checker))}));
+    const methods = (decl.members || []).filter(m => ts.isMethodDeclaration(m) &&
+      !(structured && checker.isImplementationOfOverload(m)) && !m.modifiers?.some(x => [ts.SyntaxKind.PrivateKeyword,ts.SyntaxKind.ProtectedKeyword].includes(x.kind)) && !ts.isPrivateIdentifier(m.name)).map(m => ({signature:m.name.getText() + checker.signatureToString(checker.getSignatureFromDeclaration(m)),description:ts.displayPartsToString(checker.getSymbolAtLocation(m.name)?.getDocumentationComment(checker))}));
     const properties=(decl.members||[]).filter(m=>(ts.isPropertyDeclaration(m)||ts.isGetAccessorDeclaration(m))&&!m.modifiers?.some(x=>[ts.SyntaxKind.PrivateKeyword,ts.SyntaxKind.ProtectedKeyword].includes(x.kind))&&!ts.isPrivateIdentifier(m.name)).map(m=>({name:m.name.getText(),type:checker.typeToString(checker.getTypeAtLocation(m)),description:ts.displayPartsToString(checker.getSymbolAtLocation(m.name)?.getDocumentationComment(checker))}));
     const extendsName=decl.heritageClauses?.find(h=>h.token===ts.SyntaxKind.ExtendsKeyword)?.types.map(t=>t.getText()).join(', ');
     return {remarks:symbol.getJsDocTags(checker).filter(t=>t.name==='remarks').map(t=>ts.displayPartsToString(t.text)),name,kind:ts.isClassDeclaration(decl)?'class':'factory',extendsName,signatures,parameterTypes,properties,methods,description:ts.displayPartsToString(symbol.getDocumentationComment(checker)),examples:symbol.getJsDocTags(checker).filter(t=>t.name==='example').map(t=>ts.displayPartsToString(t.text))};
@@ -60,4 +63,20 @@ ${methods.length?`<h3>Methods</h3>${methods.map(m=>`<div class="method"><div cla
 ${remarks.length?`<h3>使用限制</h3>${remarks.map(guide).join('\n')}`:''}
 ${examples.length?`<h3>Examples</h3>${examples.map(e=>`<pre><code class="language-ts">${esc(e)}</code></pre>`).join("\n")}`:""}
 </div>\n`;
+}
+
+/** One combined interactive example, with independent API sections. */
+export function renderObjects(plan,api,params,records){
+  const sections=records.objects.map(o=>{
+    const item=api.find(a=>a.name===o.name);
+    const body=renderDocs({names:[o.name],category:plan.category},[{...item,examples:o.examples}],
+      {...params,controls:params.controls.filter(c=>o.options.some(k=>k.name===c.key))});
+    const content=body.slice(body.indexOf('<span class="tag">'),body.lastIndexOf('</div>'))
+      .replace('<p>未提供交互演示；本页仅展示API说明。</p>','');
+    return '<section id="api-'+esc(o.name)+'"><h3>'+esc(o.name)+'</h3><p>'+
+      (o.role==='visual'?'可视组件':'共享依赖')+(o.dependsOn.length?' · 依赖 '+esc(o.dependsOn.join(', ')):'')+
+      '</p>'+content+'</section>';
+  });
+  const demo=plan.demo?'<div class="demo-card"><canvas aria-label="组合演示"></canvas><div class="demo-ctrl"></div></div>':'';
+  return '<!-- intake-objects:v1 -->\n<div class="page"><h2>'+esc(plan.names.join(' · '))+'</h2>'+demo+sections.join('\n')+'</div>\n';
 }
