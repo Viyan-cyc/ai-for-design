@@ -38,9 +38,21 @@ blocks: ({ sceneEngine }) => registerBlockHandler(sceneEngine),
 
 ## 类型、生命周期与编辑
 
-- 类型使用 `import type`（verbatimModuleSyntax）；数组/Record 索引可能为 undefined（noUncheckedIndexedAccess），先判断或提供明确默认值。noUnusedLocals/noUnusedParameters 开启：不用的形参直接省略，或在确实不需要时用 `_` 前缀；不要用改名掩盖漏挂载等逻辑问题。
 - SceneNode 的节点字段：id、parentId、position、rotation、scale、params、card。position/rotation 是三个有限数；旋转用弧度，Y 向上。scale 是正数或三个正数。
 - params 承载业务/结构参数；颜色、贴图、roughness 等外观写代码，用户编辑由已有视觉层保存。
+
+### 类型安全自查
+
+生成或局部修改 TypeScript 时就地核对。沿用统一构建，无需单独执行类型检查。
+
+- 固定结构用具名元组（如 `type Pair = [start: number, end: number]`）。常量表可用 `as const`，例如 `for (const [a, b] of [[0, 1], [2, 3]] as const)`。不要把普通数组解构出的值直接当成必有值。只读元组交给可变接口时按签名复制，避免强转或意外修改共享数据。
+- 外部数据先验证结构。例：对未知输入 `raw`，先检查 `Array.isArray(raw)` 和所需长度，再逐项检查类型与取值范围，验证后才构造元组。缺少必需值时指出记录和字段，按调用约定报错或提示，禁止静默丢弃或补零。
+- `noUncheckedIndexedAccess` 下，动态数组、Record、Map 和 `find()` 的结果先存到局部变量再收窄。用 `const item = items[i]` 后检查 `item === undefined`，覆盖空列表、越界和查找未命中。需要自有键时检查键归属。不要用 `items[i]!` 代替校验。
+- 可选配置仅在约定允许时回退。如 null 和 undefined 都代表缺省，用 `value ?? fallback`，避免 `value || fallback` 覆盖合法的 0、false 或空字符串。若仅 undefined 表示缺省，显式判断。
+- 纯类型用 `import type`，构造器等运行时值保留值导入（verbatimModuleSyntax）。遵守 noUnusedLocals/noUnusedParameters，不用的形参直接省略，必须保留的位置可用 `_` 前缀，不掩盖漏挂载。禁止用 any、无依据的非空断言或双重断言、忽略诊断或降低检查标准来消除错误。
+
+### 生命周期与编辑
+
 - handler create 返回 Object3D；参照样例调用 applyTransform，不在子网格重复乘节点变换。
 - update 返回 `updated` 表示已原地更新；结构变化返回 `rebuild`。引擎负责几何与材质资源释放；自建计时器、帧监听等在 dispose 中解除。
 - 子网格命名稳定、同父级唯一并符合下方「组合体命名与结束顺序」字符约束。新代码推荐 snake_case，不为风格统一重命名既有槽位；材质/局部变换编辑依赖名称路径。

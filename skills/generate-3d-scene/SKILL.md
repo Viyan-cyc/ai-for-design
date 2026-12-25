@@ -45,7 +45,7 @@ metadata:
 2. 会话首次运行 `node scripts/ensure-env.mjs`，仅检查 Node/npm，不要求预装基础编译依赖。无可用运行时时按 HINT 处理；调用运行时安装脚本时使用 -RuntimeOnly（Windows）或 --runtime-only（Shell），不预装基础依赖。工程依赖在完整清单确定后由统一构建准备，位于工程外，不在生成项目中创建 node_modules。
 3. 按下方「选材与复用」选择资源；上传包的接收、更新与导入命令见 [designer-assets.md](references/designer-assets.md)，仅在涉及资产操作时读取。
 4. `node scripts/init.mjs "<artifact-folder>" --name <场景名称> --profile empty --assets referenced --with-components --deps skip --defer-build`。模型确认后用 designer-assets inject 注入资源，或 --asset-package 指定已确认资产包；skill 不携带模型库。默认用 --with-components 一次声明组件依赖（含地图依赖）并注入组件包。明确不使用组件时可省略此选项。首次启用地图功能时运行 enable-map 接入地图源码和注册入口，再由统一构建一次准备依赖。普通生成不先运行 setup-env 预装基础依赖。
-5. 读取生成工程现状，局部修改业务 handler、scene-profile 的注册项和 scene-data。设计相机、光照、材质与布局；不要从 demo 模板覆盖现有文件。
+5. 读取生成工程现状，局部修改业务 handler、scene-profile 的注册项和 scene-data。设计相机、光照、材质与布局；不要从 demo 模板覆盖现有文件。写 TypeScript 时按[类型安全自查](references/generation-contract.md#类型安全自查)核对解构、索引和缺失值，无需另跑检查。
 6. `node scripts/build-offline.mjs <WORKSPACE_PATH>`。准备完整依赖后执行静态契约、Node 同步装配检查、类型检查、资源检查和离线打包。连续模拟热力通过工程 scripts/heat-simulation.mjs 提供范围/数值函数，构建自动调用组件生成连续单元，见 references/restored-map-components.md；不手写经纬度点阵。编译使用工程外临时输入，结束后清理；项目仅保留源码与预览。工程自身 npm run build:offline 供开发者安装依赖后使用，默认生成使用此统一入口。成功后按下方验收规则交付；TIMING 与非阻塞性能 WARN 不是新门禁。
 
 ### 受控生成与构建
@@ -88,6 +88,8 @@ metadata:
 新地图整体、逻辑散点、栅格与建筑染色的字段、右侧编辑面板、保存方式及渲染依赖先读 [restored-map-components.md](references/restored-map-components.md)。已有工程在副本合入适配，不直接替换类名或覆盖源码；离线页保存仍需回写并重建。
 
 工程目录、数据字段、坐标和依赖方向以 [generation-contract.md](references/generation-contract.md) 为准。读取生成工程现状后局部修改；不得用 demo 覆盖用户源码、布局、槽位或已保存外观。生成时不修改核心引擎、编辑器、构建与校验脚本。
+
+局部修改 TypeScript 同样执行[类型安全自查](references/generation-contract.md#类型安全自查)，只检查本次改动，保留已有接口和缺省行为。
 
 应用代码与模型资源离线，不使用 CDN 或 fetch 本地文件；地图联网资源例外见 map.md。动态资源登记 public/data/offline-resources.json。用户要求实时数据时才提供业务映射，纯展示不额外实现 MQTT/轮询。
 
